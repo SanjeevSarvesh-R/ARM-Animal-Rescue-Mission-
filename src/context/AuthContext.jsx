@@ -22,25 +22,32 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [demoAccounts, setDemoAccounts] = useState([]);
 
   useEffect(() => {
-    // Load mock accounts for quick testing switcher
-    setDemoAccounts(getMockUsers());
-
     if (isFirebaseConfigured && auth) {
       const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
         if (firebaseUser) {
-          const profile = await getUserProfile(firebaseUser.uid);
-          setCurrentUser(
-            profile || {
+          try {
+            const profile = await getUserProfile(firebaseUser.uid);
+            setCurrentUser(
+              profile || {
+                id: firebaseUser.uid,
+                email: firebaseUser.email,
+                name: firebaseUser.displayName || 'User',
+                role: ROLES.CITIZEN,
+                verified: true,
+              }
+            );
+          } catch (err) {
+            console.error('Error fetching user profile:', err);
+            setCurrentUser({
               id: firebaseUser.uid,
               email: firebaseUser.email,
               name: firebaseUser.displayName || 'User',
               role: ROLES.CITIZEN,
               verified: true,
-            }
-          );
+            });
+          }
         } else {
           setCurrentUser(null);
         }
@@ -48,19 +55,22 @@ export function AuthProvider({ children }) {
       });
       return () => unsubscribe();
     } else {
-      // Sandbox / Local Mode
+      // Local authenticated session
       const activeId = getCurrentMockUserId();
-      const user = getMockUsers().find((u) => u.id === activeId) || getMockUsers()[0];
-      setCurrentUser(user);
+      if (activeId) {
+        const user = getMockUsers().find((u) => u.id === activeId);
+        setCurrentUser(user || null);
+      } else {
+        setCurrentUser(null);
+      }
       setLoading(false);
 
       const unsubMock = subscribeToMockUpdates((event) => {
         if (event.type === 'AUTH_CHANGED' || event.type === 'USERS_UPDATED') {
           const updatedUsers = getMockUsers();
-          setDemoAccounts(updatedUsers);
           const currentId = getCurrentMockUserId();
           const found = updatedUsers.find((u) => u.id === currentId);
-          if (found) setCurrentUser(found);
+          setCurrentUser(found || null);
         }
       });
       return () => unsubMock();
@@ -91,25 +101,17 @@ export function AuthProvider({ children }) {
     return updated;
   };
 
-  const switchDemoUser = (userId) => {
-    setCurrentMockUserId(userId);
-    const users = getMockUsers();
-    const found = users.find((u) => u.id === userId);
-    if (found) setCurrentUser(found);
-  };
-
   const value = {
     currentUser,
     loading,
-    demoAccounts,
     isFirebaseConfigured,
     login: handleLogin,
     register: handleRegister,
     logout: handleLogout,
     resetPassword,
     updateProfile: handleUpdateProfile,
-    switchDemoUser,
-    role: currentUser?.role || ROLES.CITIZEN,
+    role: currentUser?.role || null,
+    isAuthenticated: Boolean(currentUser),
     isVerified: Boolean(currentUser?.verified),
     isAdmin: currentUser?.role === ROLES.ADMIN,
     isVolunteer: currentUser?.role === ROLES.VOLUNTEER,

@@ -159,6 +159,24 @@ export default function ReportAnimalPage() {
         </p>
       </div>
 
+      {!currentUser && (
+        <div className="bg-brand-50/70 border border-brand-200 rounded-xl p-3 text-xs text-brand-900 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-brand-600 shrink-0" />
+            <span>Reporting as Guest. Sign in to track live status updates in your dashboard.</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link to="/login" className="font-bold text-brand-700 hover:underline">
+              Sign In
+            </Link>
+            <span className="text-brand-300">|</span>
+            <Link to="/register" className="font-bold text-brand-700 hover:underline">
+              Register
+            </Link>
+          </div>
+        </div>
+      )}
+
       {errorMessage && (
         <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />

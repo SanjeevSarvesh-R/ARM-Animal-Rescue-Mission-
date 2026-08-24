@@ -26,10 +26,32 @@ export default function MyReportsPage() {
     return () => unsub();
   }, []);
 
-  // Filter reports submitted by current user (or show all user reports in demo sandbox)
-  const myReports = currentUser
-    ? allReports.filter((r) => r.reporterId === currentUser.id || r.reporterName === currentUser.name)
-    : allReports;
+  if (!currentUser) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
+          <FileText className="w-6 h-6" />
+        </div>
+        <h2 className="text-xl font-bold text-slate-800">Sign in to View Your Reports</h2>
+        <p className="text-xs text-slate-500">
+          Sign in with your registered account to view and track all animal rescue reports you have submitted.
+        </p>
+        <div className="flex justify-center gap-3 pt-2">
+          <Link to="/login" className="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-sm">
+            Sign In
+          </Link>
+          <Link to="/register" className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">
+            Register
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Filter reports submitted by current authenticated user
+  const myReports = allReports.filter(
+    (r) => r.reporterId === currentUser.id || r.reporterName === currentUser.name
+  );
 
   const totalCount = myReports.length;
   const activeCount = myReports.filter(
