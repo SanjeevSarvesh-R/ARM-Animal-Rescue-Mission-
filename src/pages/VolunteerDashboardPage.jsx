@@ -1,0 +1,363 @@
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { subscribeToReports } from '../services/firebase/reportService';
+import { claimRescueCase, advanceRescueStatus } from '../services/rescue/rescueWorkflowService';
+import { calculateDistance, formatDistance } from '../utils/distance';
+import StatusBadge from '../components/common/StatusBadge';
+import SeverityBadge from '../components/common/SeverityBadge';
+import SafetyBanner from '../components/common/SafetyBanner';
+import { timeAgo } from '../utils/formatters';
+import {
+  HeartHandshake,
+  MapPin,
+  Clock,
+  ShieldCheck,
+  ShieldAlert,
+  Truck,
+  CheckCircle2,
+  Sliders,
+  Radio,
+  Eye,
+  AlertTriangle,
+  Loader2,
+} from 'lucide-react';
+
+export default function VolunteerDashboardPage() {
+  const { currentUser, isVerified, updateProfile } = useAuth();
+  const [reports, setReports] = useState([]);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionError, setActionError] = useState(null);
+
+  // Volunteer settings
+  const [isAvailable, setIsAvailable] = useState(currentUser?.availability ?? true);
+  const [serviceRadius, setServiceRadius] = useState(currentUser?.serviceRadius ?? 15);
+
+  useEffect(() => {
+    const unsub = subscribeToReports((data) => {
+      setReports(data);
+    });
+    return () => unsub();
+  }, []);
+
+  const handleToggleAvailability = async () => {
+    const next = !isAvailable;
+    setIsAvailable(next);
+    await updateProfile({ availability: next });
+  };
+
+  const handleUpdateRadius = async (val) => {
+    setServiceRadius(val);
+    await updateProfile({ serviceRadius: Number(val) });
+  };
+
+  // Volunteer's Location
+  const volLat = currentUser?.location?.latitude || 12.9730;
+  const volLng = currentUser?.location?.longitude || 77.5960;
+
+  // Active missions assigned to this volunteer
+  const activeMissions = reports.filter(
+    (r) =>
+      r.assignedVolunteerId === currentUser?.id &&
+      ['VOLUNTEER_ACCEPTED', 'EN_ROUTE'].includes(r.status)
+  );
+
+  // Completed missions by this volunteer
+  const completedMissions = reports.filter(
+    (r) =>
+      r.assignedVolunteerId === currentUser?.id &&
+      ['RESCUED', 'VET_OR_NGO_HANDOVER', 'RECOVERY', 'CLOSED'].includes(r.status)
+  );
+
+  // Available nearby unassigned cases within service radius
+  const nearbyCases = reports
+    .filter((r) => r.status === 'REPORTED' && !r.assignedVolunteerId)
+    .map((r) => {
+      const dist = calculateDistance(volLat, volLng, r.latitude, r.longitude);
+      return { ...r, distanceKm: dist };
+    })
+    .filter((r) => r.distanceKm !== null && r.distanceKm <= serviceRadius)
+    .sort((a, b) => (a.distanceKm || 0) - (b.distanceKm || 0));
+
+  const handleClaim = async (report) => {
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      await claimRescueCase(report, currentUser);
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleAdvance = async (reportId, currentStatus, nextStatus) => {
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      await advanceRescueStatus(reportId, currentStatus, nextStatus, currentUser);
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Verification Notice if pending */}
+      {!isVerified && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 text-amber-900">
+          <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="text-xs space-y-1">
+            <span className="font-bold text-sm">Volunteer Profile Under Review</span>
+            <p>
+              Your credentials are being reviewed by administrators. Once verified, you will be able to accept active emergency dispatches. You can switch to the Admin profile above to approve your account instantly.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Header & Status Toggle */}
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+              Volunteer Dispatch Center
+            </h1>
+            {isVerified ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Verified Responder
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                Pending Verification
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-slate-500">
+            Assigned area: <strong className="text-slate-700">{currentUser?.location?.address || 'Bangalore Urban'}</strong>
+          </p>
+        </div>
+
+        {/* Availability & Radius Controls */}
+        <div className="flex flex-wrap items-center gap-4 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+          {/* Online Toggle */}
+          <button
+            onClick={handleToggleAvailability}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all ${
+              isAvailable
+                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                : 'bg-slate-300 text-slate-700 hover:bg-slate-400'
+            }`}
+          >
+            <Radio className="w-4 h-4 animate-pulse" />
+            <span>{isAvailable ? 'Status: AVAILABLE' : 'Status: OFFLINE'}</span>
+          </button>
+
+          {/* Radius Selector */}
+          <div className="flex items-center gap-2 text-xs">
+            <Sliders className="w-4 h-4 text-slate-500" />
+            <span className="font-semibold text-slate-700">Radius:</span>
+            <select
+              value={serviceRadius}
+              onChange={(e) => handleUpdateRadius(e.target.value)}
+              className="bg-white border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500"
+            >
+              <option value="5">5 km</option>
+              <option value="10">10 km</option>
+              <option value="15">15 km</option>
+              <option value="25">25 km</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {actionError && (
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
+      {/* Active Rescue Missions in Progress */}
+      {activeMissions.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-purple-700 flex items-center gap-2">
+            <Truck className="w-4 h-4" />
+            <span>Active Rescue Missions In Progress ({activeMissions.length})</span>
+          </h2>
+
+          <div className="grid grid-cols-1 gap-4">
+            {activeMissions.map((mission) => (
+              <div
+                key={mission.id}
+                className="bg-purple-50/50 border-2 border-purple-200 rounded-3xl p-5 shadow-sm space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={mission.imageURL}
+                      alt={mission.animalType}
+                      className="w-16 h-16 rounded-xl object-cover border border-purple-200"
+                    />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-slate-900 text-base">
+                          {mission.animalType} ({mission.condition})
+                        </span>
+                        <SeverityBadge severity={mission.severity} />
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        📍 {mission.address}
+                      </p>
+                    </div>
+                  </div>
+
+                  <StatusBadge status={mission.status} />
+                </div>
+
+                {/* Mission Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-purple-200/60">
+                  <Link
+                    to={`/cases/${mission.id}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>View Case Details & Map</span>
+                  </Link>
+
+                  <div className="flex items-center gap-2">
+                    {mission.status === 'VOLUNTEER_ACCEPTED' && (
+                      <button
+                        onClick={() => handleAdvance(mission.id, mission.status, 'EN_ROUTE')}
+                        disabled={actionLoading}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-sm"
+                      >
+                        <Truck className="w-4 h-4" />
+                        <span>I Am En Route</span>
+                      </button>
+                    )}
+
+                    {mission.status === 'EN_ROUTE' && (
+                      <button
+                        onClick={() => handleAdvance(mission.id, mission.status, 'RESCUED')}
+                        disabled={actionLoading}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>Animal Rescued & Secured</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Nearby Rescue Calls Queue */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+            <HeartHandshake className="w-4 h-4 text-brand-600" />
+            <span>Nearby Emergency Cases (Within {serviceRadius} km)</span>
+          </h2>
+          <span className="text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">
+            {nearbyCases.length} Available
+          </span>
+        </div>
+
+        {nearbyCases.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {nearbyCases.map((report) => (
+              <div
+                key={report.id}
+                className="bg-white rounded-2xl p-5 border border-slate-200 shadow-card flex flex-col justify-between space-y-4"
+              >
+                <div className="flex gap-3.5">
+                  <img
+                    src={report.imageURL}
+                    alt={report.animalType}
+                    className="w-24 h-24 rounded-xl object-cover border border-slate-200 shrink-0"
+                  />
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-900 text-sm">
+                        {report.animalType} ({report.condition})
+                      </span>
+                      <span className="text-xs font-extrabold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">
+                        {formatDistance(report.distanceKm)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <SeverityBadge severity={report.severity} />
+                      <StatusBadge status={report.status} />
+                    </div>
+
+                    <p className="text-xs text-slate-600 line-clamp-2 mt-1">
+                      {report.description || report.address}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <span className="text-[11px] text-slate-400">
+                    Reported {timeAgo(report.createdAt)}
+                  </span>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to={`/cases/${report.id}`}
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+                    >
+                      Inspect
+                    </Link>
+
+                    <button
+                      onClick={() => handleClaim(report)}
+                      disabled={actionLoading || !isVerified || !isAvailable}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm disabled:opacity-50"
+                    >
+                      <HeartHandshake className="w-3.5 h-3.5" />
+                      <span>Accept Case</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 space-y-2">
+            <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
+            <h3 className="font-bold text-slate-800">All Nearby Cases Covered!</h3>
+            <p className="text-xs text-slate-500">
+              No unclaimed emergency rescue cases currently reported within your {serviceRadius} km radius.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Rescue History Stats */}
+      <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 className="font-bold text-slate-800 text-sm">Rescue Mission Record</h3>
+          <p className="text-xs text-slate-500">
+            Total successful interventions completed by your profile.
+          </p>
+        </div>
+        <div className="flex items-center gap-6">
+          <div className="text-center">
+            <div className="text-2xl font-extrabold text-brand-700">
+              {completedMissions.length + (currentUser?.completedRescuesCount || 0)}
+            </div>
+            <div className="text-[11px] uppercase font-bold text-slate-400">Rescued Animals</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && (
+        getUserData().role == 'ADMIN' ||
+        request.auth.token.role == 'ADMIN'
+      );
+    }
+    
+    function isVolunteer() {
+      return isAuthenticated() && getUserData().role == 'VOLUNTEER';
+    }
+    
+    function isVetOrNgo() {
+      return isAuthenticated() && (getUserData().role == 'VET' || getUserData().role == 'NGO');
+    }
+    
+    // Users Collection
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      // Allow user to create profile, but enforce that role CANNOT be set to ADMIN on creation
+      allow create: if isAuthenticated() && 
+                    request.auth.uid == userId && 
+                    request.resource.data.role != 'ADMIN';
+      // User can update their own non-role data; Admin can update everything (e.g. verification, role)
+      allow update: if isAdmin() || (
+        isAuthenticated() && 
+        request.auth.uid == userId && 
+        request.resource.data.role == resource.data.role // prevent self-escalation to ADMIN
+      );
+      allow delete: if isAdmin();
+    }
+    
+    // Reports Collection
+    match /reports/{reportId} {
+      // Public read for rescue map view & emergency tracking
+      allow read: if true;
+      // Authenticated users (Citizens, Volunteers, etc.) can report an animal
+      allow create: if isAuthenticated() && request.resource.data.reporterId == request.auth.uid;
+      // Reporter can edit their own report if still in REPORTED status
+      // Verified Volunteer assigned can update status
+      // Vet/NGO assigned can update status
+      // Admin has full update capability
+      allow update: if isAdmin() || 
+                    (isAuthenticated() && resource.data.reporterId == request.auth.uid && resource.data.status == 'REPORTED') ||
+                    (isAuthenticated() && (resource.data.assignedVolunteerId == request.auth.uid || request.resource.data.assignedVolunteerId == request.auth.uid)) ||
+                    (isAuthenticated() && isVetOrNgo());
+      allow delete: if isAdmin();
+    }
+    
+    // Rescue Cases Collection
+    match /rescueCases/{caseId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || 
+                    (isVolunteer() && (resource.data.volunteerId == request.auth.uid || request.resource.data.volunteerId == request.auth.uid)) ||
+                    (isVetOrNgo() && resource.data.organizationId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+    
+    // Organizations Collection
+    match /organizations/{orgId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && request.auth.uid == orgId;
+      allow update: if isAdmin() || (isAuthenticated() && request.auth.uid == orgId);
+      allow delete: if isAdmin();
+    }
+    
+    // Adoptions Collection
+    match /adoptions/{adoptionId} {
+      allow read: if true;
+      allow create: if isAdmin() || isVetOrNgo();
+      allow update: if isAdmin() || isVetOrNgo() || isAuthenticated(); // interest submission
+      allow delete: if isAdmin() || isVetOrNgo();
+    }
+    
+    // Notifications Collection
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+  }
+}

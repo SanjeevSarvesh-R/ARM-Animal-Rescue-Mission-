@@ -1,0 +1,13 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <circle cx="50" cy="50" r="48" fill="#059669" />
+  <path d="M50 20 L58 36 L76 36 L62 48 L68 66 L50 54 L32 66 L38 48 L24 36 L42 36 Z" fill="white" opacity="0.2" />
+  <!-- Paw Print -->
+  <ellipse cx="50" cy="62" rx="14" ry="11" fill="white" />
+  <circle cx="34" cy="46" r="6" fill="white" />
+  <circle cx="45" cy="38" r="6.5" fill="white" />
+  <circle cx="55" cy="38" r="6.5" fill="white" />
+  <circle cx="66" cy="46" r="6" fill="white" />
+  <!-- Medical Cross Accent -->
+  <rect x="47" y="70" width="6" height="14" rx="2" fill="#34d399" />
+  <rect x="43" y="74" width="14" height="6" rx="2" fill="#34d399" />
+</svg>

@@ -1,0 +1,346 @@
+import React, { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useNotifications } from '../../context/NotificationContext';
+import { ROLES } from '../../constants';
+import {
+  HeartHandshake,
+  AlertOctagon,
+  Map,
+  FileText,
+  Heart,
+  LayoutDashboard,
+  ShieldCheck,
+  Bell,
+  User,
+  LogOut,
+  Menu,
+  X,
+  Compass,
+  CheckCircle2,
+  Users,
+  Activity,
+} from 'lucide-react';
+import { timeAgo } from '../../utils/formatters';
+
+export default function Navbar() {
+  const { currentUser, role, isVerified, logout, switchDemoUser, demoAccounts } = useAuth();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const isActive = (path) => location.pathname === path;
+
+  // Role Navigation Links
+  const getNavLinks = () => {
+    switch (role) {
+      case ROLES.VOLUNTEER:
+        return [
+          { name: 'Dashboard', path: '/volunteer/dashboard', icon: LayoutDashboard },
+          { name: 'Rescue Map', path: '/map', icon: Map },
+          { name: 'Adoption', path: '/adoption', icon: Heart },
+        ];
+      case ROLES.VET:
+      case ROLES.NGO:
+        return [
+          { name: 'Org Dashboard', path: '/ngo/dashboard', icon: LayoutDashboard },
+          { name: 'Rescue Map', path: '/map', icon: Map },
+          { name: 'Adoption Listings', path: '/adoption', icon: Heart },
+        ];
+      case ROLES.ADMIN:
+        return [
+          { name: 'Admin Hub', path: '/admin/dashboard', icon: ShieldCheck },
+          { name: 'Rescue Map', path: '/map', icon: Map },
+          { name: 'Adoption', path: '/adoption', icon: Heart },
+        ];
+      case ROLES.CITIZEN:
+      default:
+        return [
+          { name: 'Home', path: '/', icon: Compass },
+          { name: 'Rescue Map', path: '/map', icon: Map },
+          { name: 'My Reports', path: '/my-reports', icon: FileText },
+          { name: 'Adoption', path: '/adoption', icon: Heart },
+        ];
+    }
+  };
+
+  const navLinks = getNavLinks();
+
+  return (
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+      {/* Top Demo Role Switcher Bar */}
+      <div className="bg-slate-900 text-slate-300 text-[11px] py-1 px-4 flex items-center justify-between overflow-x-auto gap-3">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span className="font-medium text-slate-200">Active Mode:</span>
+          <span className="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300 font-bold uppercase tracking-wider">
+            {role}
+          </span>
+          {currentUser && !isVerified && role !== ROLES.CITIZEN && (
+            <span className="text-amber-400 bg-amber-950/60 px-1.5 py-0.5 rounded text-[10px]">
+              (Pending Admin Verification)
+            </span>
+          )}
+        </div>
+
+        {/* Quick Demo Switcher */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-slate-400 hidden sm:inline">Switch Demo Profile:</span>
+          {demoAccounts &&
+            demoAccounts.map((account) => (
+              <button
+                key={account.id}
+                onClick={() => {
+                  switchDemoUser(account.id);
+                  if (account.role === ROLES.VOLUNTEER) navigate('/volunteer/dashboard');
+                  else if (account.role === ROLES.ADMIN) navigate('/admin/dashboard');
+                  else if (account.role === ROLES.VET || account.role === ROLES.NGO) navigate('/ngo/dashboard');
+                  else navigate('/my-reports');
+                }}
+                className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                  currentUser?.id === account.id
+                    ? 'bg-brand-500 text-white font-bold'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                }`}
+              >
+                {account.role}
+              </button>
+            ))}
+        </div>
+      </div>
+
+      {/* Main Navbar */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          {/* Logo & Brand */}
+          <Link to="/" className="flex items-center gap-3 group">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+              <HeartHandshake className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-extrabold text-slate-900 text-lg tracking-tight">ARM</span>
+                <span className="text-xs text-brand-600 font-bold bg-brand-50 px-1.5 py-0.5 rounded">
+                  Mission
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-500 font-medium tracking-wide uppercase">
+                Report. Respond. Rescue.
+              </p>
+            </div>
+          </Link>
+
+          {/* Desktop Navigation Links */}
+          <nav className="hidden md:flex items-center gap-1">
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const active = isActive(link.path);
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    active
+                      ? 'bg-brand-50 text-brand-700 font-bold shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{link.name}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right Action Elements */}
+          <div className="flex items-center gap-2.5">
+            {/* Primary Action Button: REPORT AN ANIMAL */}
+            <Link
+              to="/report"
+              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-emergency-600 hover:bg-emergency-700 text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all active:scale-95"
+            >
+              <AlertOctagon className="w-4 h-4 animate-bounce" />
+              <span>Report Animal</span>
+            </Link>
+
+            {/* Notification Bell */}
+            <div className="relative">
+              <button
+                onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
+                className="relative p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                aria-label="Notifications"
+              >
+                <Bell className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1 right-1 w-4 h-4 bg-rose-500 text-white text-[9px] font-extrabold rounded-full flex items-center justify-center animate-pulse">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Notification Dropdown Drawer */}
+              {notifDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-elevated border border-slate-200 py-2 z-50 animate-in fade-in zoom-in duration-150">
+                  <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Bell className="w-4 h-4 text-brand-600" />
+                      <span className="font-bold text-sm text-slate-800">Notifications</span>
+                      {unreadCount > 0 && (
+                        <span className="text-[11px] bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full font-semibold">
+                          {unreadCount} new
+                        </span>
+                      )}
+                    </div>
+                    {unreadCount > 0 && (
+                      <button
+                        onClick={markAllAsRead}
+                        className="text-xs text-brand-600 hover:text-brand-800 font-medium"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                    {notifications.length > 0 ? (
+                      notifications.map((notif) => (
+                        <div
+                          key={notif.id}
+                          onClick={() => {
+                            markAsRead(notif.id);
+                            if (notif.link) {
+                              navigate(notif.link);
+                              setNotifDropdownOpen(false);
+                            }
+                          }}
+                          className={`p-3.5 hover:bg-slate-50 cursor-pointer transition-colors flex items-start gap-3 ${
+                            !notif.read ? 'bg-brand-50/40' : ''
+                          }`}
+                        >
+                          <div
+                            className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                              !notif.read ? 'bg-brand-500' : 'bg-transparent'
+                            }`}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="font-semibold text-xs text-slate-800">
+                              {notif.title}
+                            </div>
+                            <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">
+                              {notif.message}
+                            </p>
+                            <span className="text-[10px] text-slate-400 mt-1 block">
+                              {timeAgo(notif.timestamp)}
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="p-6 text-center text-xs text-slate-400">
+                        No notifications yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Profile Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 transition-colors"
+              >
+                {currentUser?.profileImage ? (
+                  <img
+                    src={currentUser.profileImage}
+                    alt={currentUser.name}
+                    className="w-8 h-8 rounded-full object-cover border border-slate-300"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-xs">
+                    {currentUser?.name ? currentUser.name[0].toUpperCase() : 'U'}
+                  </div>
+                )}
+              </button>
+
+              {userDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-elevated border border-slate-200 py-2 z-50">
+                  <div className="px-4 py-2 border-b border-slate-100">
+                    <div className="font-bold text-sm text-slate-800 truncate">
+                      {currentUser?.name || 'Guest Citizen'}
+                    </div>
+                    <div className="text-xs text-slate-500 truncate">{currentUser?.email}</div>
+                    <span className="inline-block mt-1 text-[10px] uppercase font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded">
+                      Role: {role}
+                    </span>
+                  </div>
+
+                  <div className="py-1">
+                    <Link
+                      to="/profile"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <User className="w-4 h-4 text-slate-500" />
+                      <span>Account Profile</span>
+                    </Link>
+
+                    <button
+                      onClick={() => {
+                        logout();
+                        setUserDropdownOpen(false);
+                        navigate('/');
+                      }}
+                      className="w-full flex items-center gap-2 px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      <LogOut className="w-4 h-4 text-rose-500" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Mobile Menu Toggle Button */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 md:hidden rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-6 space-y-2 animate-in slide-in-from-top duration-150">
+          <nav className="space-y-1">
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
+                    isActive(link.path)
+                      ? 'bg-brand-50 text-brand-700'
+                      : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <Icon className="w-5 h-5 text-brand-600" />
+                  <span>{link.name}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}
