@@ -1,7 +1,7 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
+import { getAnalytics, isSupported } from 'firebase/analytics';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
@@ -23,14 +23,21 @@ export const isFirebaseConfigured = Boolean(
 let app = null;
 let auth = null;
 let db = null;
-let storage = null;
+let analytics = null;
 
 if (isFirebaseConfigured) {
   try {
     app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
     auth = getAuth(app);
     db = getFirestore(app);
-    storage = getStorage(app);
+    
+    // Safely initialize Analytics if supported in browser environment
+    isSupported().then((supported) => {
+      if (supported) {
+        analytics = getAnalytics(app);
+      }
+    }).catch(() => {});
+
     console.log('[ARM] Firebase initialized successfully with project:', firebaseConfig.projectId);
   } catch (error) {
     console.warn('[ARM] Error initializing Firebase, using local resilient store:', error);
@@ -39,4 +46,4 @@ if (isFirebaseConfigured) {
   console.info('[ARM] Live Firebase environment variables not detected. Operating in seamless Demo/Sandbox mode with persistent local state.');
 }
 
-export { app, auth, db, storage };
+export { app, auth, db, analytics };

@@ -10,8 +10,8 @@ import {
   onSnapshot,
   where,
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage, isFirebaseConfigured } from './firebase';
+import { db, isFirebaseConfigured } from './firebase';
+import { uploadAnimalImage } from '../supabase/supabaseStorage';
 import {
   getMockReports,
   getMockReportById,
@@ -21,37 +21,10 @@ import {
 } from '../mock/mockStorage';
 
 /**
- * Validates and converts file / blob to upload or data URL
+ * Validates and uploads an animal report image to Supabase Storage (animal-images bucket).
  */
 export async function uploadReportImage(reportId, imageFileOrBlob) {
-  if (!imageFileOrBlob) return null;
-
-  // Validate format
-  const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-  if (imageFileOrBlob.type && !validTypes.includes(imageFileOrBlob.type)) {
-    throw new Error('Unsupported image format. Please upload JPG, PNG or WEBP.');
-  }
-
-  // Live Firebase Storage
-  if (isFirebaseConfigured && storage) {
-    const ext = imageFileOrBlob.type ? imageFileOrBlob.type.split('/')[1] : 'jpg';
-    const storageRef = ref(storage, `reports/${reportId}/animal-image.${ext}`);
-    const snapshot = await uploadBytes(storageRef, imageFileOrBlob);
-    const downloadURL = await getDownloadURL(snapshot.ref);
-    return downloadURL;
-  }
-
-  // Sandbox / Local fallback: convert to base64 Data URL for persistent preview
-  return new Promise((resolve, reject) => {
-    if (typeof imageFileOrBlob === 'string') {
-      resolve(imageFileOrBlob);
-      return;
-    }
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(imageFileOrBlob);
-  });
+  return await uploadAnimalImage(imageFileOrBlob, reportId);
 }
 
 /**
