@@ -96,7 +96,7 @@ export function LoginPage() {
           {loading ? 'Authenticating...' : 'Sign In'}
         </button>
 
-        <div className="text-center pt-2">
+        <div className="text-center pt-1">
           <p className="text-slate-500">
             Don't have an account?{' '}
             <Link to="/register" className="text-brand-600 font-bold hover:underline">
@@ -105,6 +105,69 @@ export function LoginPage() {
           </p>
         </div>
       </form>
+
+      {/* Test Credentials Reference Card */}
+      <div className="bg-slate-900 text-slate-200 rounded-3xl p-5 border border-slate-800 shadow-md space-y-3 text-xs">
+        <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+          <span className="font-bold text-slate-100 flex items-center gap-1.5">
+            🔑 Pre-configured Test Accounts
+          </span>
+          <span className="text-[10px] text-slate-400 font-mono">Password: password123</span>
+        </div>
+        <p className="text-[11px] text-slate-400">
+          Click any account below to autofill its credentials:
+        </p>
+
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              setEmail('admin@arm.rescue');
+              setPassword('password123');
+            }}
+            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition-colors flex flex-col"
+          >
+            <span className="font-bold text-emerald-400">👑 Administrator</span>
+            <span className="text-[10px] text-slate-400 truncate">admin@arm.rescue</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEmail('citizen@arm.rescue');
+              setPassword('password123');
+            }}
+            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition-colors flex flex-col"
+          >
+            <span className="font-bold text-sky-400">👤 Citizen (Client)</span>
+            <span className="text-[10px] text-slate-400 truncate">citizen@arm.rescue</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEmail('volunteer@arm.rescue');
+              setPassword('password123');
+            }}
+            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition-colors flex flex-col"
+          >
+            <span className="font-bold text-amber-400">🦺 Volunteer</span>
+            <span className="text-[10px] text-slate-400 truncate">volunteer@arm.rescue</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEmail('vet@arm.rescue');
+              setPassword('password123');
+            }}
+            className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left transition-colors flex flex-col"
+          >
+            <span className="font-bold text-teal-400">🏥 Vet / NGO</span>
+            <span className="text-[10px] text-slate-400 truncate">vet@arm.rescue</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
