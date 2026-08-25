@@ -72,23 +72,41 @@ export async function createRescueReport(reportData, imageFileOrBlob, user) {
     ],
   };
 
+  // Cache locally first for instant navigation
+  addMockReport(newReport);
+
   if (isFirebaseConfigured && db) {
-    await setDoc(doc(db, 'reports', reportId), newReport);
-    return newReport;
+    try {
+      const savePromise = setDoc(doc(db, 'reports', reportId), newReport);
+      const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 1500));
+      await Promise.race([savePromise, timeoutPromise]);
+    } catch (err) {
+      console.warn('[ARM] Background Firestore report sync:', err);
+    }
   }
 
-  return addMockReport(newReport);
+  return newReport;
 }
 
 /**
- * Fetch a single report by ID
+ * Fetch a single report by ID with instant cache check
  */
 export async function getRescueReport(reportId) {
+  // Check local cache first
+  const cached = getMockReportById(reportId);
+  if (cached) return cached;
+
   if (isFirebaseConfigured && db) {
-    const docSnap = await getDoc(doc(db, 'reports', reportId));
-    return docSnap.exists() ? docSnap.data() : null;
+    try {
+      const docPromise = getDoc(doc(db, 'reports', reportId));
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
+      const docSnap = await Promise.race([docPromise, timeoutPromise]);
+      if (docSnap && docSnap.exists()) {
+        return docSnap.data();
+      }
+    } catch {}
   }
-  return getMockReportById(reportId);
+  return cached || null;
 }
 
 /**

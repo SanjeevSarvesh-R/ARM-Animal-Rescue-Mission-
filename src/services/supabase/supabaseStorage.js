@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { compressImage } from '../../utils/imageCompressor';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
@@ -22,7 +23,7 @@ if (isSupabaseConfigured) {
 }
 
 /**
- * Validates and uploads an animal report image to Supabase Storage (animal-images bucket).
+ * Validates, compresses and uploads an animal report image to Supabase Storage (animal-images bucket).
  * @param {File|Blob|string} fileOrBlob - Image file from camera or file input
  * @param {string} reportId - Unique report identifier
  * @returns {Promise<string>} Public download URL of the uploaded image
@@ -47,17 +48,23 @@ export async function uploadAnimalImage(fileOrBlob, reportId = 'temp') {
     throw new Error('Image exceeds 10MB size limit. Please upload a smaller image.');
   }
 
+  // Compress image on client side for fast upload (< 150KB)
+  let uploadTarget = fileOrBlob;
+  try {
+    uploadTarget = await compressImage(fileOrBlob, 1200, 0.78);
+  } catch {}
+
   // Live Supabase Storage Upload
   if (isSupabaseConfigured && supabase) {
-    const extension = fileOrBlob.type ? fileOrBlob.type.split('/')[1] : 'jpg';
+    const extension = uploadTarget.type ? uploadTarget.type.split('/')[1] : 'jpg';
     const sanitizedExt = extension === 'jpeg' ? 'jpg' : extension;
     const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${sanitizedExt}`;
     const filePath = `reports/${reportId}/${fileName}`;
 
     const { data, error } = await supabase.storage
       .from(BUCKET_NAME)
-      .upload(filePath, fileOrBlob, {
-        contentType: fileOrBlob.type || 'image/jpeg',
+      .upload(filePath, uploadTarget, {
+        contentType: uploadTarget.type || 'image/jpeg',
         upsert: true,
         cacheControl: '3600',
       });
