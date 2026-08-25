@@ -27,26 +27,31 @@ export function AuthProvider({ children }) {
     if (isFirebaseConfigured && auth) {
       const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
         if (firebaseUser) {
+          const uid = firebaseUser.uid;
+          // Fast cached profile check
           try {
-            const profile = await getUserProfile(firebaseUser.uid);
-            setCurrentUser(
-              profile || {
-                id: firebaseUser.uid,
+            const cached = localStorage.getItem(`arm_user_${uid}`);
+            if (cached) {
+              setCurrentUser(JSON.parse(cached));
+              setLoading(false);
+            }
+          } catch {}
+
+          try {
+            const profile = await getUserProfile(uid);
+            if (profile) {
+              setCurrentUser(profile);
+            } else {
+              setCurrentUser({
+                id: uid,
                 email: firebaseUser.email,
                 name: firebaseUser.displayName || 'User',
                 role: ROLES.CITIZEN,
                 verified: true,
-              }
-            );
+              });
+            }
           } catch (err) {
             console.error('Error fetching user profile:', err);
-            setCurrentUser({
-              id: firebaseUser.uid,
-              email: firebaseUser.email,
-              name: firebaseUser.displayName || 'User',
-              role: ROLES.CITIZEN,
-              verified: true,
-            });
           }
         } else {
           setCurrentUser(null);

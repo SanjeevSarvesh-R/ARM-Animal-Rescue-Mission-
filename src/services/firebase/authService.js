@@ -81,7 +81,30 @@ export async function registerUser({ email, password, name, phone, role = ROLES.
 }
 
 /**
- * Log in an existing user with automatic provisioning for test accounts
+ * Helper to get cached user profile
+ */
+function getCachedUser(userId) {
+  try {
+    const cached = localStorage.getItem(`arm_user_${userId}`);
+    return cached ? JSON.parse(cached) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Helper to set cached user profile
+ */
+function setCachedUser(userId, profile) {
+  try {
+    if (profile) {
+      localStorage.setItem(`arm_user_${userId}`, JSON.stringify(profile));
+    }
+  } catch {}
+}
+
+/**
+ * Log in an existing user with automatic fast provisioning & caching
  */
 export async function loginUser(email, password) {
   const normalizedEmail = email.trim().toLowerCase();
@@ -89,16 +112,42 @@ export async function loginUser(email, password) {
   if (isFirebaseConfigured && auth && db) {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, password);
-      const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
-      if (userDoc.exists()) {
-        return userDoc.data();
+      const uid = userCredential.user.uid;
+
+      // Check fast cache first
+      const cached = getCachedUser(uid);
+      if (cached) {
+        // Fetch background refresh
+        getDoc(doc(db, 'users', uid)).then((snap) => {
+          if (snap.exists()) setCachedUser(uid, snap.data());
+        }).catch(() => {});
+        return cached;
       }
-      return {
-        id: userCredential.user.uid,
+
+      // Fast timeout for Firestore lookup
+      try {
+        const docPromise = getDoc(doc(db, 'users', uid));
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
+        const userDoc = await Promise.race([docPromise, timeoutPromise]);
+        
+        if (userDoc && userDoc.exists()) {
+          const data = userDoc.data();
+          setCachedUser(uid, data);
+          return data;
+        }
+      } catch {
+        // Timeout or network delay: construct standard user from auth credential
+      }
+
+      const defaultUser = {
+        id: uid,
         email: userCredential.user.email,
-        name: userCredential.user.displayName || 'User',
-        role: ROLES.CITIZEN,
+        name: userCredential.user.displayName || normalizedEmail.split('@')[0],
+        role: normalizedEmail.includes('admin') ? ROLES.ADMIN : normalizedEmail.includes('volunteer') ? ROLES.VOLUNTEER : normalizedEmail.includes('vet') ? ROLES.VET : ROLES.CITIZEN,
+        verified: true,
       };
+      setCachedUser(uid, defaultUser);
+      return defaultUser;
     } catch (err) {
       // If a pre-configured test account does not exist yet in live Firebase Auth, auto-provision it
       const TEST_ACCOUNTS = {
@@ -132,7 +181,7 @@ export async function loginUser(email, password) {
         try {
           const testUser = TEST_ACCOUNTS[normalizedEmail];
           const cred = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
-          await updateProfile(cred.user, { displayName: testUser.name });
+          updateProfile(cred.user, { displayName: testUser.name }).catch(() => {});
           
           const profile = {
             id: cred.user.uid,
@@ -144,7 +193,8 @@ export async function loginUser(email, password) {
             createdAt: new Date().toISOString(),
           };
 
-          await setDoc(doc(db, 'users', cred.user.uid), profile);
+          setCachedUser(cred.user.uid, profile);
+          setDoc(doc(db, 'users', cred.user.uid), profile).catch(() => {});
           return profile;
         } catch (createErr) {
           console.error('[ARM] Error auto-provisioning test account in Firebase:', createErr);
@@ -188,10 +238,14 @@ export async function loginUser(email, password) {
  */
 export async function logoutUser() {
   if (isFirebaseConfigured && auth) {
+    if (auth.currentUser) {
+      try {
+        localStorage.removeItem(`arm_user_${auth.currentUser.uid}`);
+      } catch {}
+    }
     await signOut(auth);
   }
-  // Clear or reset mock active user
-  setCurrentMockUserId('user_citizen_1');
+  setCurrentMockUserId(null);
 }
 
 /**
@@ -202,16 +256,27 @@ export async function resetPassword(email) {
     await sendPasswordResetEmail(auth, email);
     return true;
   }
-  return true; // simulated in demo mode
+  return true;
 }
 
 /**
- * Get user profile
+ * Get user profile with cache and background refresh
  */
 export async function getUserProfile(userId) {
+  const cached = getCachedUser(userId);
+  if (cached) return cached;
+
   if (isFirebaseConfigured && db) {
-    const docSnap = await getDoc(doc(db, 'users', userId));
-    return docSnap.exists() ? docSnap.data() : null;
+    try {
+      const docPromise = getDoc(doc(db, 'users', userId));
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
+      const docSnap = await Promise.race([docPromise, timeoutPromise]);
+      if (docSnap && docSnap.exists()) {
+        const data = docSnap.data();
+        setCachedUser(userId, data);
+        return data;
+      }
+    } catch {}
   }
   return getMockUserById(userId);
 }
@@ -220,6 +285,10 @@ export async function getUserProfile(userId) {
  * Update user profile
  */
 export async function updateUserProfile(userId, updates) {
+  const current = getCachedUser(userId) || {};
+  const merged = { ...current, ...updates };
+  setCachedUser(userId, merged);
+
   if (isFirebaseConfigured && db) {
     const docRef = doc(db, 'users', userId);
     await updateDoc(docRef, updates);
