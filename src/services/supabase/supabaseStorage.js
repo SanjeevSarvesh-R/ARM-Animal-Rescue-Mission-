@@ -64,6 +64,25 @@ export async function uploadAnimalImage(fileOrBlob, reportId = 'temp') {
 
     if (error) {
       console.error('[ARM] Supabase Storage upload error:', error);
+      if (error.message && error.message.includes('row-level security')) {
+        console.warn(
+          '[ARM] Row Level Security (RLS) is blocking uploads to "animal-images".\n' +
+          'Please enable public uploads in your Supabase SQL Editor by running:\n' +
+          'CREATE POLICY "Allow public uploads" ON storage.objects FOR INSERT WITH CHECK (bucket_id = \'animal-images\');\n' +
+          'Falling back to persistent data URL for this report.'
+        );
+        // Fallback to data URL so the user's rescue report submission is not blocked
+        return new Promise((resolve, reject) => {
+          if (typeof fileOrBlob === 'string') {
+            resolve(fileOrBlob);
+            return;
+          }
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(fileOrBlob);
+        });
+      }
       throw new Error(`Failed to upload image to Supabase Storage: ${error.message}`);
     }
 
