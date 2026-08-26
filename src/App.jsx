@@ -29,16 +29,39 @@ export default function App() {
             <Navbar />
             <main className="flex-1">
               <Routes>
-                {/* Public & Citizen Core Routes */}
+                {/* Public Routes */}
                 <Route path="/" element={<LandingPage />} />
-                <Route path="/report" element={<ReportAnimalPage />} />
                 <Route path="/map" element={<RescueMapPage />} />
-                <Route path="/my-reports" element={<MyReportsPage />} />
-                <Route path="/cases/:id" element={<CaseDetailsPage />} />
                 <Route path="/adoption" element={<AdoptionPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
-                <Route path="/profile" element={<ProfilePage />} />
+
+                {/* Authenticated Citizen & General Routes */}
+                <Route
+                  path="/report"
+                  element={
+                    <RoleProtectedRoute>
+                      <ReportAnimalPage />
+                    </RoleProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/my-reports"
+                  element={
+                    <RoleProtectedRoute>
+                      <MyReportsPage />
+                    </RoleProtectedRoute>
+                  }
+                />
+                <Route path="/cases/:id" element={<CaseDetailsPage />} />
+                <Route
+                  path="/profile"
+                  element={
+                    <RoleProtectedRoute>
+                      <ProfilePage />
+                    </RoleProtectedRoute>
+                  }
+                />
 
                 {/* Volunteer Protected Route */}
                 <Route

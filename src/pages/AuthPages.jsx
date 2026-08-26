@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ROLES, NGO_SERVICES } from '../constants';
 import {
@@ -14,11 +14,15 @@ import {
   Building2,
   CheckCircle,
   Loader2,
+  Info,
 } from 'lucide-react';
 
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromPath = location.state?.from?.pathname || location.state?.from || null;
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -30,10 +34,17 @@ export function LoginPage() {
     setLoading(true);
     try {
       const user = await login(email, password);
-      if (user.role === ROLES.VOLUNTEER) navigate('/volunteer/dashboard');
-      else if (user.role === ROLES.ADMIN) navigate('/admin/dashboard');
-      else if (user.role === ROLES.VET || user.role === ROLES.NGO) navigate('/ngo/dashboard');
-      else navigate('/my-reports');
+      if (fromPath) {
+        navigate(fromPath);
+      } else if (user.role === ROLES.VOLUNTEER) {
+        navigate('/volunteer/dashboard');
+      } else if (user.role === ROLES.ADMIN) {
+        navigate('/admin/dashboard');
+      } else if (user.role === ROLES.VET || user.role === ROLES.NGO) {
+        navigate('/ngo/dashboard');
+      } else {
+        navigate('/my-reports');
+      }
     } catch (err) {
       setError(err.message || 'Login failed. Please check credentials.');
     } finally {
@@ -50,6 +61,13 @@ export function LoginPage() {
         <h1 className="text-2xl font-extrabold text-slate-900">Sign in to ARM</h1>
         <p className="text-xs text-slate-500">Report. Respond. Rescue.</p>
       </div>
+
+      {fromPath && fromPath.includes('report') && (
+        <div className="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold rounded-2xl flex items-center gap-2.5">
+          <Info className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>Please sign in or register to submit an animal rescue report.</span>
+        </div>
+      )}
 
       {error && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold rounded-xl">
