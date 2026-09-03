@@ -55,9 +55,11 @@ export function LoginPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-16 space-y-6">
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-brand-500 flex items-center justify-center text-white mx-auto shadow-md">
-          <HeartHandshake className="w-7 h-7" />
-        </div>
+        <img
+          src="/logo.png"
+          alt="ARM Logo"
+          className="w-16 h-16 rounded-2xl object-contain mx-auto shadow-sm bg-white p-1 border border-slate-100"
+        />
         <h1 className="text-2xl font-extrabold text-slate-900">Sign in to ARM</h1>
         <p className="text-xs text-slate-500">Report. Respond. Rescue.</p>
       </div>
@@ -236,6 +238,11 @@ export function RegisterPage() {
   return (
     <div className="max-w-xl mx-auto px-4 py-12 space-y-6">
       <div className="text-center space-y-2">
+        <img
+          src="/logo.png"
+          alt="ARM Logo"
+          className="w-16 h-16 rounded-2xl object-contain mx-auto shadow-sm bg-white p-1 border border-slate-100"
+        />
         <h1 className="text-2xl font-extrabold text-slate-900">Join the Rescue Mission</h1>
         <p className="text-xs text-slate-500">Select your role to get started with the ARM network.</p>
       </div>

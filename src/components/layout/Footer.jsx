@@ -11,9 +11,11 @@ export default function Footer() {
           {/* Brand Info */}
           <div className="space-y-3 md:col-span-1">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center text-white">
-                <HeartHandshake className="w-5 h-5" />
-              </div>
+              <img
+                src="/logo.png"
+                alt="ARM Logo"
+                className="w-9 h-9 rounded-xl object-contain bg-white p-0.5 shadow-sm"
+              />
               <span className="text-xl font-bold text-white tracking-tight">ARM</span>
             </div>
             <p className="text-xs text-slate-400 font-medium">

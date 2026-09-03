@@ -84,13 +84,15 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo & Brand */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
-              <HeartHandshake className="w-6 h-6" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="ARM Logo"
+              className="w-10 h-10 rounded-xl object-contain shadow-sm group-hover:scale-105 transition-transform bg-white"
+            />
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-extrabold text-slate-900 text-lg tracking-tight">ARM</span>
-                <span className="text-xs text-brand-600 font-bold bg-brand-50 px-1.5 py-0.5 rounded">
+                <span className="text-xs text-brand-700 font-bold bg-brand-50 border border-brand-200 px-1.5 py-0.5 rounded">
                   Mission
                 </span>
               </div>
