@@ -36,6 +36,7 @@ export default function VolunteerDashboardPage() {
   // Volunteer settings & Live GPS state
   const [isAvailable, setIsAvailable] = useState(currentUser?.availability ?? true);
   const [serviceRadius, setServiceRadius] = useState(currentUser?.serviceRadius ?? 15);
+  const [showAllCases, setShowAllCases] = useState(false);
   const [volLocation, setVolLocation] = useState({
     latitude: currentUser?.location?.latitude || 12.9716,
     longitude: currentUser?.location?.longitude || 77.5946,
@@ -112,15 +113,29 @@ export default function VolunteerDashboardPage() {
       ['RESCUED', 'VET_OR_NGO_HANDOVER', 'RECOVERY', 'CLOSED'].includes(r.status)
   );
 
-  // Available nearby unassigned cases calculated from Volunteer's LIVE GPS location
-  const nearbyCases = reports
-    .filter((r) => r.status === 'REPORTED' && !r.assignedVolunteerId)
+  // All open unassigned cases with calculated distances from Volunteer's location
+  const allOpenCases = reports
+    .filter((r) => {
+      const status = (r.status || '').toUpperCase();
+      const isUnassigned = !r.assignedVolunteerId || r.assignedVolunteerId === '';
+      const isOpen = ['REPORTED', 'PENDING', 'OPEN', 'NEW'].includes(status);
+      return isOpen && isUnassigned;
+    })
     .map((r) => {
-      const dist = calculateDistance(volLocation.latitude, volLocation.longitude, r.latitude, r.longitude);
+      const dist = calculateDistance(
+        volLocation.latitude,
+        volLocation.longitude,
+        r.latitude,
+        r.longitude
+      );
       return { ...r, distanceKm: dist };
     })
-    .filter((r) => r.distanceKm !== null && r.distanceKm <= serviceRadius)
     .sort((a, b) => (a.distanceKm || 0) - (b.distanceKm || 0));
+
+  // Filter nearby cases based on selected radius or show-all toggle
+  const nearbyCases = allOpenCases.filter(
+    (r) => showAllCases || (r.distanceKm !== null && r.distanceKm <= Number(serviceRadius))
+  );
 
   const handleClaim = async (report) => {
     setActionLoading(true);
@@ -342,14 +357,40 @@ export default function VolunteerDashboardPage() {
 
       {/* Nearby Rescue Calls Queue */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-            <HeartHandshake className="w-4 h-4 text-brand-600" />
-            <span>Nearby Emergency Cases (Within {serviceRadius} km)</span>
-          </h2>
-          <span className="text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">
-            {nearbyCases.length} Available
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
+              <HeartHandshake className="w-4 h-4 text-brand-600" />
+              <span>
+                {showAllCases
+                  ? `All Available City Cases (${allOpenCases.length})`
+                  : `Nearby Emergency Cases (Within ${serviceRadius} km)`}
+              </span>
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Distances calculated live from your location: <strong className="text-slate-700">{volLocation.address}</strong>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {allOpenCases.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAllCases(!showAllCases)}
+                className={`px-3 py-1 rounded-xl text-xs font-bold border transition-colors ${
+                  showAllCases
+                    ? 'bg-brand-600 text-white border-brand-600'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                {showAllCases ? 'Show Within Radius Only' : `Show All City Cases (${allOpenCases.length})`}
+              </button>
+            )}
+
+            <span className="text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full">
+              {nearbyCases.length} Available
+            </span>
+          </div>
         </div>
 
         {nearbyCases.length > 0 ? (
@@ -412,12 +453,38 @@ export default function VolunteerDashboardPage() {
               </div>
             ))}
           </div>
+        ) : allOpenCases.length > 0 ? (
+          <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-6 text-center space-y-3">
+            <AlertTriangle className="w-8 h-8 text-amber-600 mx-auto" />
+            <h3 className="font-bold text-slate-900 text-sm">
+              No Cases Within Your {serviceRadius} km Radius
+            </h3>
+            <p className="text-xs text-slate-600 max-w-md mx-auto">
+              There are <strong className="text-amber-800">{allOpenCases.length} open rescue report(s)</strong> available in the broader city area.
+            </p>
+            <div className="flex items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowAllCases(true)}
+                className="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl shadow-sm"
+              >
+                View All {allOpenCases.length} City Cases
+              </button>
+              <button
+                type="button"
+                onClick={() => handleUpdateRadius(50)}
+                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold rounded-xl"
+              >
+                Expand Radius to 50 km
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="bg-white rounded-2xl p-12 text-center border border-slate-200 space-y-2">
             <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
-            <h3 className="font-bold text-slate-800">All Nearby Cases Covered!</h3>
+            <h3 className="font-bold text-slate-800">All Cases Covered!</h3>
             <p className="text-xs text-slate-500">
-              No unclaimed emergency rescue cases currently reported within your {serviceRadius} km radius.
+              No unclaimed emergency rescue cases currently reported in the city.
             </p>
           </div>
         )}

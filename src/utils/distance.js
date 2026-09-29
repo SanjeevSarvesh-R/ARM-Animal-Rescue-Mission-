@@ -7,19 +7,32 @@
  * @returns {number} Distance in kilometers
  */
 export function calculateDistance(lat1, lon1, lat2, lon2) {
-  if (!lat1 || !lon1 || !lat2 || !lon2) return null;
+  const nLat1 = Number(lat1);
+  const nLon1 = Number(lon1);
+  const nLat2 = Number(lat2);
+  const nLon2 = Number(lon2);
+
+  if (isNaN(nLat1) || isNaN(nLon1) || isNaN(nLat2) || isNaN(nLon2)) {
+    return 0; // Fallback to 0 km so case is not excluded
+  }
+
+  // Exact same location
+  if (Math.abs(nLat1 - nLat2) < 0.00001 && Math.abs(nLon1 - nLon2) < 0.00001) {
+    return 0;
+  }
 
   const R = 6371; // Earth's radius in km
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const dLat = ((nLat2 - nLat1) * Math.PI) / 180;
+  const dLon = ((nLon2 - nLon1) * Math.PI) / 180;
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
+    Math.cos((nLat1 * Math.PI) / 180) *
+      Math.cos((nLat2 * Math.PI) / 180) *
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
+  const result = R * c;
+  return isNaN(result) ? 0 : result;
 }
 
 /**
@@ -28,7 +41,10 @@ export function calculateDistance(lat1, lon1, lat2, lon2) {
  * @returns {string} Formatted string (e.g. "850 m" or "3.4 km")
  */
 export function formatDistance(distanceInKm) {
-  if (distanceInKm === null || distanceInKm === undefined) return 'Unknown distance';
+  if (distanceInKm === null || distanceInKm === undefined || isNaN(distanceInKm)) return 'Nearby';
+  if (distanceInKm <= 0.05) {
+    return 'At your location (< 50m)';
+  }
   if (distanceInKm < 1) {
     return `${Math.round(distanceInKm * 1000)} m away`;
   }

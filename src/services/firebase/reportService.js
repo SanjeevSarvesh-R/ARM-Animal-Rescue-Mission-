@@ -110,19 +110,50 @@ export async function getRescueReport(reportId) {
 }
 
 /**
- * Real-time subscription to reports list
+ * Real-time subscription to reports list with local cache fallback & seamless merge
  */
 export function subscribeToReports(callback) {
+  // 1. Send cached/local reports immediately
+  const initialReports = getMockReports();
+  callback(initialReports);
+
+  // 2. Setup live Firestore listener if available
   if (isFirebaseConfigured && db) {
-    const q = query(collection(db, 'reports'), orderBy('createdAt', 'desc'));
-    return onSnapshot(q, (snapshot) => {
-      const reports = snapshot.docs.map((d) => d.data());
-      callback(reports);
-    });
+    try {
+      const q = query(collection(db, 'reports'), orderBy('createdAt', 'desc'));
+      const unsubFirestore = onSnapshot(
+        q,
+        (snapshot) => {
+          const firestoreReports = snapshot.docs.map((d) => d.data());
+          // Merge firestore reports with local mock reports
+          const map = new Map();
+          initialReports.forEach((r) => map.set(r.id, r));
+          firestoreReports.forEach((r) => map.set(r.id, r));
+          const merged = Array.from(map.values()).sort(
+            (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+          );
+          callback(merged);
+        },
+        (error) => {
+          console.warn('[ARM] Firestore reports listener warning:', error.message);
+          callback(getMockReports());
+        }
+      );
+
+      const unsubLocal = subscribeToMockUpdates(() => {
+        callback(getMockReports());
+      });
+
+      return () => {
+        unsubFirestore();
+        unsubLocal();
+      };
+    } catch (e) {
+      console.warn('[ARM] Could not attach Firestore listener:', e);
+    }
   }
 
-  // Initial call with mock data
-  callback(getMockReports());
+  // Pure local subscriber
   return subscribeToMockUpdates(() => {
     callback(getMockReports());
   });
