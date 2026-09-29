@@ -185,6 +185,14 @@ export function updateMockReport(id, updates, actorInfo = null) {
   return reports[index];
 }
 
+export function deleteMockReport(id) {
+  const reports = getMockReports();
+  const filtered = reports.filter((r) => r.id !== id);
+  localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(filtered));
+  notifyUpdate('REPORT_DELETED', { id });
+  return true;
+}
+
 // Adoptions CRUD
 export function getMockAdoptions() {
   initMockStorage();

@@ -107,10 +107,22 @@ export const RESCUE_STATUSES = {
     step: 9,
     description: 'Ready for permanent loving adoption',
   },
+  RELEASED: {
+    label: 'Released to Habitat',
+    color: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    step: 10,
+    description: 'Animal successfully treated and released back to its safe native habitat or territory',
+  },
+  SHELTERED: {
+    label: 'In Sanctuary / Shelter',
+    color: 'bg-violet-100 text-violet-800 border-violet-200',
+    step: 10,
+    description: 'Admitted to permanent animal shelter or sanctuary for lifelong care',
+  },
   CLOSED: {
     label: 'Case Closed',
     color: 'bg-green-100 text-green-800 border-green-200',
-    step: 10,
+    step: 11,
     description: 'Animal recovered, released, adopted or case concluded',
   },
 };

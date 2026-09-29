@@ -19,6 +19,10 @@ import {
   CheckCircle2,
   AlertCircle,
   FileText,
+  Trees,
+  Home,
+  ShieldCheck,
+  MapPin,
 } from 'lucide-react';
 
 export default function NgoDashboardPage() {
@@ -26,7 +30,14 @@ export default function NgoDashboardPage() {
   const [reports, setReports] = useState([]);
   const [medicalNote, setMedicalNote] = useState('');
   const [selectedReportId, setSelectedReportId] = useState(null);
+  const [selectedPatient, setSelectedPatient] = useState(null);
+
+  // Modals
   const [isAdoptionModalOpen, setIsAdoptionModalOpen] = useState(false);
+  const [isReleaseModalOpen, setIsReleaseModalOpen] = useState(false);
+  const [isShelterModalOpen, setIsShelterModalOpen] = useState(false);
+
+  // Forms
   const [adoptionForm, setAdoptionForm] = useState({
     animalName: '',
     breed: '',
@@ -34,6 +45,19 @@ export default function NgoDashboardPage() {
     sex: 'Male',
     healthStatus: '',
     description: '',
+  });
+
+  const [releaseForm, setReleaseForm] = useState({
+    location: '',
+    clearanceNotes: '',
+    releaseDate: new Date().toISOString().split('T')[0],
+  });
+
+  const [shelterForm, setShelterForm] = useState({
+    shelterName: '',
+    facilitySection: '',
+    admissionNotes: '',
+    admissionDate: new Date().toISOString().split('T')[0],
   });
 
   useEffect(() => {
@@ -77,8 +101,10 @@ export default function NgoDashboardPage() {
     setSelectedReportId(null);
   };
 
+  // Adoption modal
   const handleOpenAdoptionModal = (report) => {
     setSelectedReportId(report.id);
+    setSelectedPatient(report);
     setAdoptionForm({
       animalName: '',
       breed: `${report.animalType} Mix`,
@@ -113,6 +139,61 @@ export default function NgoDashboardPage() {
     }
 
     setIsAdoptionModalOpen(false);
+  };
+
+  // Release modal
+  const handleOpenReleaseModal = (patient) => {
+    setSelectedReportId(patient.id);
+    setSelectedPatient(patient);
+    setReleaseForm({
+      location: patient.address || 'Original incident territory',
+      clearanceNotes: 'Full clinical recovery confirmed. Rabies vaccination verified. Cleared for release.',
+      releaseDate: new Date().toISOString().split('T')[0],
+    });
+    setIsReleaseModalOpen(true);
+  };
+
+  const handleConfirmRelease = async (e) => {
+    e.preventDefault();
+    if (!selectedReportId) return;
+
+    await advanceRescueStatus(
+      selectedReportId,
+      'RECOVERY',
+      'RELEASED',
+      currentUser,
+      `Released back to native habitat at: ${releaseForm.location}. Medical Note: ${releaseForm.clearanceNotes}`
+    );
+
+    setIsReleaseModalOpen(false);
+  };
+
+  // Shelter modal
+  const handleOpenShelterModal = (patient) => {
+    setSelectedReportId(patient.id);
+    setSelectedPatient(patient);
+    setShelterForm({
+      shelterName: currentUser?.name ? `${currentUser.name} Sanctuary` : 'ARM Partner Shelter & Sanctuary',
+      facilitySection: 'Main Care Kennel / Rehabilitation Ward',
+      admissionNotes: 'Admitted for permanent shelter and ongoing supportive care.',
+      admissionDate: new Date().toISOString().split('T')[0],
+    });
+    setIsShelterModalOpen(true);
+  };
+
+  const handleConfirmShelter = async (e) => {
+    e.preventDefault();
+    if (!selectedReportId) return;
+
+    await advanceRescueStatus(
+      selectedReportId,
+      'RECOVERY',
+      'SHELTERED',
+      currentUser,
+      `Admitted to permanent shelter: ${shelterForm.shelterName} (Section: ${shelterForm.facilitySection}). Notes: ${shelterForm.admissionNotes}`
+    );
+
+    setIsShelterModalOpen(false);
   };
 
   return (
@@ -266,19 +347,43 @@ export default function NgoDashboardPage() {
                   </div>
                 </div>
 
-                {/* Treatment Notes & Adoption Button */}
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <button
-                    onClick={() => handleOpenAdoptionModal(patient)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-xs font-bold transition-colors"
-                  >
-                    <Heart className="w-3.5 h-3.5" />
-                    <span>List for Adoption</span>
-                  </button>
+                {/* Action Buttons: Release, Shelter, Adoption, Full Records */}
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenReleaseModal(patient)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-colors"
+                      title="Release animal back to native habitat"
+                    >
+                      <Trees className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Release</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenShelterModal(patient)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-xs font-bold transition-colors"
+                      title="Admit animal to permanent sanctuary or shelter"
+                    >
+                      <Home className="w-3.5 h-3.5 text-violet-600" />
+                      <span>Shelter</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAdoptionModal(patient)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-xs font-bold transition-colors"
+                      title="Publish animal for foster or adoption"
+                    >
+                      <Heart className="w-3.5 h-3.5 text-pink-600" />
+                      <span>Adoption</span>
+                    </button>
+                  </div>
 
                   <Link
                     to={`/cases/${patient.id}`}
-                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-slate-900 font-semibold"
+                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-slate-900 font-semibold px-2 py-1 rounded-lg hover:bg-slate-50"
                   >
                     <span>Full Records</span>
                     <Eye className="w-3.5 h-3.5" />
@@ -293,6 +398,149 @@ export default function NgoDashboardPage() {
           </div>
         )}
       </div>
+
+      {/* Release Confirmation Modal */}
+      {isReleaseModalOpen && selectedPatient && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                <Trees className="w-5 h-5 text-emerald-600" />
+                <span>Release Patient to Habitat</span>
+              </h3>
+              <button
+                onClick={() => setIsReleaseModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600">
+              Certify clinical recovery and record the designated native release location for the{' '}
+              <strong className="text-slate-900">{selectedPatient.animalType} #{selectedPatient.id}</strong>.
+            </p>
+
+            <form onSubmit={handleConfirmRelease} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Release Location / Territory</label>
+                <input
+                  type="text"
+                  required
+                  value={releaseForm.location}
+                  onChange={(e) => setReleaseForm({ ...releaseForm, location: e.target.value })}
+                  placeholder="e.g. Indiranagar 100ft Road, Bangalore"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Veterinary Clearance Notes</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={releaseForm.clearanceNotes}
+                  onChange={(e) => setReleaseForm({ ...releaseForm, clearanceNotes: e.target.value })}
+                  placeholder="e.g. Healed from trauma, rabies vaccine administered, fully fit for release."
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl resize-none"
+                />
+              </div>
+
+              <div className="pt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsReleaseModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm"
+                >
+                  Confirm & Release Animal
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Shelter Admission Modal */}
+      {isShelterModalOpen && selectedPatient && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                <Home className="w-5 h-5 text-violet-600" />
+                <span>Permanent Shelter Admission</span>
+              </h3>
+              <button
+                onClick={() => setIsShelterModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600">
+              Admit the <strong className="text-slate-900">{selectedPatient.animalType} #{selectedPatient.id}</strong> into permanent sanctuary or shelter care.
+            </p>
+
+            <form onSubmit={handleConfirmShelter} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Sanctuary / Shelter Facility Name</label>
+                <input
+                  type="text"
+                  required
+                  value={shelterForm.shelterName}
+                  onChange={(e) => setShelterForm({ ...shelterForm, shelterName: e.target.value })}
+                  placeholder="e.g. ARM Sanctuary & Animal Care Shelter"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Kennel / Section / Care Ward</label>
+                <input
+                  type="text"
+                  value={shelterForm.facilitySection}
+                  onChange={(e) => setShelterForm({ ...shelterForm, facilitySection: e.target.value })}
+                  placeholder="e.g. Senior Canine Unit - Ward B"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Admission & Special Needs Notes</label>
+                <textarea
+                  rows={3}
+                  value={shelterForm.admissionNotes}
+                  onChange={(e) => setShelterForm({ ...shelterForm, admissionNotes: e.target.value })}
+                  placeholder="e.g. Permanent care due to limb paralysis. Requires daily mobility assistance."
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl resize-none"
+                />
+              </div>
+
+              <div className="pt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsShelterModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold shadow-sm"
+                >
+                  Confirm Shelter Admission
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Adoption Listing Creator Modal */}
       {isAdoptionModalOpen && (

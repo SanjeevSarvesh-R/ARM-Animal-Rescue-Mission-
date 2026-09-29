@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getRescueReport, updateReportStatus } from '../services/firebase/reportService';
+import { getRescueReport, updateReportStatus, deleteRescueReport } from '../services/firebase/reportService';
 import { claimRescueCase, advanceRescueStatus } from '../services/rescue/rescueWorkflowService';
 import StatusBadge from '../components/common/StatusBadge';
 import SeverityBadge from '../components/common/SeverityBadge';
@@ -25,6 +25,8 @@ import {
   FileCheck,
   AlertOctagon,
   Share2,
+  Trash2,
+  Loader2,
 } from 'lucide-react';
 
 const caseMarkerIcon = L.divIcon({
@@ -50,6 +52,8 @@ export default function CaseDetailsPage() {
   const [actionError, setActionError] = useState(null);
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [selectedNextStatus, setSelectedNextStatus] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     loadReport();
@@ -126,6 +130,22 @@ export default function CaseDetailsPage() {
   const isAssignedToCurrentVolunteer =
     isVolunteer && report.assignedVolunteerId === currentUser?.id;
 
+  const isAuthorOrAdmin =
+    (currentUser && (currentUser.id === report.reporterId || currentUser.name === report.reporterName)) ||
+    isAdmin;
+
+  const handleDeleteReport = async () => {
+    setIsDeleting(true);
+    try {
+      await deleteRescueReport(report.id);
+      navigate('/my-reports');
+    } catch (err) {
+      setActionError(err.message || 'Failed to delete report');
+      setIsDeleting(false);
+      setShowDeleteModal(false);
+    }
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Safety Notice */}
@@ -141,8 +161,20 @@ export default function CaseDetailsPage() {
           <span>Back</span>
         </button>
 
-        <div className="text-xs text-slate-400 font-mono">
-          Case ID: #{report.id}
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-slate-400 font-mono">
+            Case ID: #{report.id}
+          </div>
+          {isAuthorOrAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowDeleteModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition-colors shadow-sm"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete Report</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -387,6 +419,45 @@ export default function CaseDetailsPage() {
           </div>
         </div>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-200">
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+
+            <div className="text-center space-y-1">
+              <h3 className="text-lg font-bold text-slate-900">Delete Rescue Report?</h3>
+              <p className="text-xs text-slate-600">
+                Are you sure you want to permanently delete this report for the{' '}
+                <strong className="text-slate-900">{report.animalType} ({report.condition})</strong>? This action cannot be undone.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(false)}
+                disabled={isDeleting}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteReport}
+                disabled={isDeleting}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm disabled:opacity-50"
+              >
+                {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                <span>{isDeleting ? 'Deleting...' : 'Yes, Delete Report'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

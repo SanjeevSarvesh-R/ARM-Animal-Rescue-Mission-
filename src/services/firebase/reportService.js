@@ -5,6 +5,7 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  deleteDoc,
   query,
   orderBy,
   onSnapshot,
@@ -17,6 +18,7 @@ import {
   getMockReportById,
   addMockReport,
   updateMockReport,
+  deleteMockReport,
   subscribeToMockUpdates,
 } from '../mock/mockStorage';
 
@@ -208,4 +210,23 @@ export async function updateReportStatus(reportId, updates, actor) {
   }
 
   return localUpdated;
+}
+
+/**
+ * Permanently delete a rescue report (by citizen author or admin)
+ */
+export async function deleteRescueReport(reportId) {
+  // Delete from local cache
+  deleteMockReport(reportId);
+
+  // Delete from Firestore
+  if (isFirebaseConfigured && db) {
+    try {
+      await deleteDoc(doc(db, 'reports', reportId));
+    } catch (err) {
+      console.warn('[ARM] Firestore deleteReport offline sync notice:', err.message);
+    }
+  }
+
+  return true;
 }

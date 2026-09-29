@@ -40,29 +40,29 @@ export default function Navbar() {
       return [
         { name: 'Home', path: '/', icon: Compass },
         { name: 'Rescue Map', path: '/map', icon: Map },
-        { name: 'Adoption', path: '/adoption', icon: Heart },
+        { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },
       ];
     }
 
     switch (role) {
       case ROLES.VOLUNTEER:
         return [
-          { name: 'Dashboard', path: '/volunteer/dashboard', icon: LayoutDashboard },
+          { name: 'Rescue Radar', path: '/volunteer/dashboard', icon: LayoutDashboard },
           { name: 'Rescue Map', path: '/map', icon: Map },
-          { name: 'Adoption', path: '/adoption', icon: Heart },
+          { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },
         ];
       case ROLES.VET:
       case ROLES.NGO:
         return [
-          { name: 'Org Dashboard', path: '/ngo/dashboard', icon: LayoutDashboard },
+          { name: 'Clinic Dashboard', path: '/ngo/dashboard', icon: LayoutDashboard },
           { name: 'Rescue Map', path: '/map', icon: Map },
-          { name: 'Adoption Listings', path: '/adoption', icon: Heart },
+          { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },
         ];
       case ROLES.ADMIN:
         return [
           { name: 'Admin Hub', path: '/admin/dashboard', icon: ShieldCheck },
           { name: 'Rescue Map', path: '/map', icon: Map },
-          { name: 'Adoption', path: '/adoption', icon: Heart },
+          { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },
         ];
       case ROLES.CITIZEN:
       default:
@@ -70,7 +70,7 @@ export default function Navbar() {
           { name: 'Home', path: '/', icon: Compass },
           { name: 'Rescue Map', path: '/map', icon: Map },
           { name: 'My Reports', path: '/my-reports', icon: FileText },
-          { name: 'Adoption', path: '/adoption', icon: Heart },
+          { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },
         ];
     }
   };
