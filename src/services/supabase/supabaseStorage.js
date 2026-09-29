@@ -56,57 +56,57 @@ export async function uploadAnimalImage(fileOrBlob, reportId = 'temp') {
 
   // Live Supabase Storage Upload
   if (isSupabaseConfigured && supabase) {
-    const extension = uploadTarget.type ? uploadTarget.type.split('/')[1] : 'jpg';
-    const sanitizedExt = extension === 'jpeg' ? 'jpg' : extension;
-    const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${sanitizedExt}`;
-    const filePath = `reports/${reportId}/${fileName}`;
+    try {
+      const extension = uploadTarget.type ? uploadTarget.type.split('/')[1] : 'jpg';
+      const sanitizedExt = extension === 'jpeg' ? 'jpg' : extension;
+      const fileName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${sanitizedExt}`;
+      const filePath = `reports/${reportId}/${fileName}`;
 
-    const { data, error } = await supabase.storage
-      .from(BUCKET_NAME)
-      .upload(filePath, uploadTarget, {
-        contentType: uploadTarget.type || 'image/jpeg',
-        upsert: true,
-        cacheControl: '3600',
-      });
-
-    if (error) {
-      console.error('[ARM] Supabase Storage upload error:', error);
-      if (error.message && error.message.includes('row-level security')) {
-        console.warn(
-          '[ARM] Row Level Security (RLS) is blocking uploads to "animal-images".\n' +
-          'Please enable public uploads in your Supabase SQL Editor by running:\n' +
-          'CREATE POLICY "Allow public uploads" ON storage.objects FOR INSERT WITH CHECK (bucket_id = \'animal-images\');\n' +
-          'Falling back to persistent data URL for this report.'
-        );
-        // Fallback to data URL so the user's rescue report submission is not blocked
-        return new Promise((resolve, reject) => {
-          if (typeof fileOrBlob === 'string') {
-            resolve(fileOrBlob);
-            return;
-          }
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(fileOrBlob);
+      const { data, error } = await supabase.storage
+        .from(BUCKET_NAME)
+        .upload(filePath, uploadTarget, {
+          contentType: uploadTarget.type || 'image/jpeg',
+          upsert: true,
+          cacheControl: '3600',
         });
+
+      if (error) {
+        console.warn(
+          `[ARM] Supabase Storage upload issue (${error.message}). ` +
+          `If this is a "Failed to fetch" error, your Supabase project may be paused due to inactivity. ` +
+          `Falling back to embedded image storage so report is preserved.`
+        );
+        // Fallback to data URL so the rescue report is saved without failing
+        return await convertToDataUrl(fileOrBlob);
       }
-      throw new Error(`Failed to upload image to Supabase Storage: ${error.message}`);
+
+      // Retrieve public URL from Supabase Storage
+      const { data: publicUrlData } = supabase.storage
+        .from(BUCKET_NAME)
+        .getPublicUrl(filePath);
+
+      if (publicUrlData && publicUrlData.publicUrl) {
+        console.log('[ARM] Image successfully uploaded to Supabase Storage:', publicUrlData.publicUrl);
+        return publicUrlData.publicUrl;
+      }
+    } catch (networkErr) {
+      console.warn(
+        `[ARM] Supabase Storage network error (${networkErr.message}). ` +
+        `This typically happens when a free-tier Supabase project is paused. ` +
+        `Falling back to embedded image storage.`
+      );
+      return await convertToDataUrl(fileOrBlob);
     }
-
-    // Retrieve public URL from Supabase Storage
-    const { data: publicUrlData } = supabase.storage
-      .from(BUCKET_NAME)
-      .getPublicUrl(filePath);
-
-    if (!publicUrlData || !publicUrlData.publicUrl) {
-      throw new Error('Unable to generate public URL for uploaded animal image.');
-    }
-
-    console.log('[ARM] Image successfully uploaded to Supabase Storage:', publicUrlData.publicUrl);
-    return publicUrlData.publicUrl;
   }
 
   // Fallback: convert to base64 Data URL for offline preview/demo store
+  return await convertToDataUrl(fileOrBlob);
+}
+
+/**
+ * Converts File/Blob to base64 Data URL
+ */
+function convertToDataUrl(fileOrBlob) {
   return new Promise((resolve, reject) => {
     if (typeof fileOrBlob === 'string') {
       resolve(fileOrBlob);
