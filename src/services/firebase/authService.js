@@ -282,7 +282,7 @@ export async function getUserProfile(userId) {
 }
 
 /**
- * Update user profile
+ * Update user profile with offline resilience
  */
 export async function updateUserProfile(userId, updates) {
   const current = getCachedUser(userId) || {};
@@ -290,9 +290,14 @@ export async function updateUserProfile(userId, updates) {
   setCachedUser(userId, merged);
 
   if (isFirebaseConfigured && db) {
-    const docRef = doc(db, 'users', userId);
-    await updateDoc(docRef, updates);
-    return { id: userId, ...updates };
+    try {
+      const docRef = doc(db, 'users', userId);
+      await setDoc(docRef, updates, { merge: true });
+      return { id: userId, ...updates };
+    } catch (err) {
+      console.warn('[ARM] Firestore updateUserProfile offline fallback:', err.message);
+      return { id: userId, ...updates };
+    }
   }
   return updateMockUser(userId, updates);
 }

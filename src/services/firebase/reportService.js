@@ -160,35 +160,52 @@ export function subscribeToReports(callback) {
 }
 
 /**
- * Updates a report with state transition verification
+ * Updates a report with state transition verification and offline resilience
  */
 export async function updateReportStatus(reportId, updates, actor) {
+  // 1. Update local cache immediately for instant UI response (< 5ms)
+  const localUpdated = updateMockReport(reportId, updates, actor);
+
+  // 2. Sync to Cloud Firestore without throwing if offline
   if (isFirebaseConfigured && db) {
-    const docRef = doc(db, 'reports', reportId);
-    const existingDoc = await getDoc(docRef);
-    if (!existingDoc.exists()) throw new Error('Report not found');
-    
-    const existing = existingDoc.data();
-    const updatedTimeline = [...(existing.timeline || [])];
-    
-    if (updates.status && updates.status !== existing.status) {
-      updatedTimeline.push({
-        status: updates.status,
-        timestamp: new Date().toISOString(),
-        actor: actor?.name || 'System',
-        note: updates.statusNote || `Status changed to ${updates.status}`,
-      });
+    try {
+      const docRef = doc(db, 'reports', reportId);
+      let existing = localUpdated;
+
+      try {
+        const docPromise = getDoc(docRef);
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
+        const docSnap = await Promise.race([docPromise, timeoutPromise]);
+        if (docSnap && docSnap.exists && docSnap.exists()) {
+          existing = docSnap.data();
+        }
+      } catch (readErr) {
+        // Use localUpdated as existing baseline if Firestore read is offline
+      }
+
+      const updatedTimeline = [...(existing.timeline || [])];
+      if (updates.status && updates.status !== existing.status) {
+        updatedTimeline.push({
+          status: updates.status,
+          timestamp: new Date().toISOString(),
+          actor: actor?.name || 'System',
+          note: updates.statusNote || `Status changed to ${updates.status}`,
+        });
+      }
+
+      const finalUpdates = {
+        ...updates,
+        timeline: updatedTimeline,
+        updatedAt: new Date().toISOString(),
+      };
+
+      await setDoc(docRef, finalUpdates, { merge: true });
+      return { ...existing, ...finalUpdates };
+    } catch (err) {
+      console.warn('[ARM] Firestore updateReportStatus offline sync notice:', err.message);
+      return localUpdated;
     }
-
-    const finalUpdates = {
-      ...updates,
-      timeline: updatedTimeline,
-      updatedAt: new Date().toISOString(),
-    };
-
-    await updateDoc(docRef, finalUpdates);
-    return { ...existing, ...finalUpdates };
   }
 
-  return updateMockReport(reportId, updates, actor);
+  return localUpdated;
 }
