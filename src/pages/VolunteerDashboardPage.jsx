@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToReports } from '../services/firebase/reportService';
 import { claimRescueCase, advanceRescueStatus } from '../services/rescue/rescueWorkflowService';
+import { getCurrentDeviceLocation } from '../services/location/geoService';
 import { calculateDistance, formatDistance } from '../utils/distance';
 import StatusBadge from '../components/common/StatusBadge';
 import SeverityBadge from '../components/common/SeverityBadge';
@@ -21,6 +22,9 @@ import {
   Eye,
   AlertTriangle,
   Loader2,
+  Crosshair,
+  Navigation,
+  Sparkles,
 } from 'lucide-react';
 
 export default function VolunteerDashboardPage() {
@@ -29,11 +33,54 @@ export default function VolunteerDashboardPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState(null);
 
-  // Volunteer settings
+  // Volunteer settings & Live GPS state
   const [isAvailable, setIsAvailable] = useState(currentUser?.availability ?? true);
   const [serviceRadius, setServiceRadius] = useState(currentUser?.serviceRadius ?? 15);
+  const [volLocation, setVolLocation] = useState({
+    latitude: currentUser?.location?.latitude || 12.9716,
+    longitude: currentUser?.location?.longitude || 77.5946,
+    address: currentUser?.location?.address || 'Bangalore Urban',
+    accuracy: null,
+    isLiveGps: false,
+  });
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsStatusText, setGpsStatusText] = useState(null);
+
+  const fetchLiveGps = async (silent = false) => {
+    if (!silent) setGpsLoading(true);
+    try {
+      const loc = await getCurrentDeviceLocation();
+      const updated = {
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        accuracy: loc.accuracy,
+        address: loc.address || `${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}`,
+        isLiveGps: true,
+      };
+      setVolLocation(updated);
+      setGpsStatusText(`Live GPS locked (±${loc.accuracy}m accuracy)`);
+      // Persist to user profile in background
+      updateProfile({
+        location: {
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          address: loc.address,
+        },
+      }).catch(() => {});
+    } catch (err) {
+      console.warn('[ARM] Could not acquire device GPS:', err.message);
+      if (!silent) {
+        setGpsStatusText('Could not acquire GPS. Using base profile area.');
+      }
+    } finally {
+      if (!silent) setGpsLoading(false);
+    }
+  };
 
   useEffect(() => {
+    // Automatically detect volunteer live location on mount
+    fetchLiveGps(true);
+
     const unsub = subscribeToReports((data) => {
       setReports(data);
     });
@@ -51,10 +98,6 @@ export default function VolunteerDashboardPage() {
     await updateProfile({ serviceRadius: Number(val) });
   };
 
-  // Volunteer's Location
-  const volLat = currentUser?.location?.latitude || 12.9730;
-  const volLng = currentUser?.location?.longitude || 77.5960;
-
   // Active missions assigned to this volunteer
   const activeMissions = reports.filter(
     (r) =>
@@ -69,11 +112,11 @@ export default function VolunteerDashboardPage() {
       ['RESCUED', 'VET_OR_NGO_HANDOVER', 'RECOVERY', 'CLOSED'].includes(r.status)
   );
 
-  // Available nearby unassigned cases within service radius
+  // Available nearby unassigned cases calculated from Volunteer's LIVE GPS location
   const nearbyCases = reports
     .filter((r) => r.status === 'REPORTED' && !r.assignedVolunteerId)
     .map((r) => {
-      const dist = calculateDistance(volLat, volLng, r.latitude, r.longitude);
+      const dist = calculateDistance(volLocation.latitude, volLocation.longitude, r.latitude, r.longitude);
       return { ...r, distanceKm: dist };
     })
     .filter((r) => r.distanceKm !== null && r.distanceKm <= serviceRadius)
@@ -119,8 +162,8 @@ export default function VolunteerDashboardPage() {
       )}
 
       {/* Header & Status Toggle */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-card flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-1">
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-card flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="space-y-2">
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
               Volunteer Dispatch Center
@@ -136,13 +179,51 @@ export default function VolunteerDashboardPage() {
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500">
-            Assigned area: <strong className="text-slate-700">{currentUser?.location?.address || 'Bangalore Urban'}</strong>
-          </p>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <div className="inline-flex items-center gap-1.5 bg-slate-100 px-3 py-1 rounded-xl">
+              <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+              <span>
+                Your Location:{' '}
+                <strong className="text-slate-800 font-semibold">{volLocation.address}</strong>
+              </span>
+            </div>
+
+            {volLocation.isLiveGps ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 font-bold border border-emerald-200 text-[11px]">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping mr-0.5" />
+                Live GPS Active {volLocation.accuracy ? `(±${volLocation.accuracy}m)` : ''}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 text-[11px]">
+                Profile Base Area
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => fetchLiveGps(false)}
+              disabled={gpsLoading}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold border border-brand-200 text-[11px] transition-colors disabled:opacity-50"
+            >
+              {gpsLoading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-600" />
+              ) : (
+                <Crosshair className="w-3.5 h-3.5 text-brand-600" />
+              )}
+              <span>{gpsLoading ? 'Locating...' : 'Update Live GPS'}</span>
+            </button>
+          </div>
+
+          {gpsStatusText && (
+            <p className="text-[11px] text-emerald-600 font-medium">
+              ✓ {gpsStatusText}
+            </p>
+          )}
         </div>
 
         {/* Availability & Radius Controls */}
-        <div className="flex flex-wrap items-center gap-4 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+        <div className="flex flex-wrap items-center gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
           {/* Online Toggle */}
           <button
             onClick={handleToggleAvailability}
@@ -169,6 +250,7 @@ export default function VolunteerDashboardPage() {
               <option value="10">10 km</option>
               <option value="15">15 km</option>
               <option value="25">25 km</option>
+              <option value="50">50 km</option>
             </select>
           </div>
         </div>
