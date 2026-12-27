@@ -23,8 +23,8 @@ import {
   AlertTriangle,
   Loader2,
   Crosshair,
-  Navigation,
   Sparkles,
+  Phone,
 } from 'lucide-react';
 
 export default function VolunteerDashboardPage() {
@@ -325,7 +325,17 @@ export default function VolunteerDashboardPage() {
                     <span>View Case Details & Map</span>
                   </Link>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {mission.reporterPhone && (
+                      <a
+                        href={`tel:${mission.reporterPhone}`}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition-colors"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>Call Reporter: {mission.reporterPhone}</span>
+                      </a>
+                    )}
+
                     {mission.status === 'VOLUNTEER_ACCEPTED' && (
                       <button
                         onClick={() => handleAdvance(mission.id, mission.status, 'EN_ROUTE')}
@@ -424,6 +434,16 @@ export default function VolunteerDashboardPage() {
                     <p className="text-xs text-slate-600 line-clamp-2 mt-1">
                       {report.description || report.address}
                     </p>
+
+                    {report.reporterPhone && (
+                      <div className="pt-1 flex items-center gap-1.5 text-[11px] text-slate-600 font-medium">
+                        <Phone className="w-3 h-3 text-emerald-600" />
+                        <span>Reporter: </span>
+                        <a href={`tel:${report.reporterPhone}`} className="text-emerald-700 font-bold hover:underline">
+                          {report.reporterPhone}
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </div>
 

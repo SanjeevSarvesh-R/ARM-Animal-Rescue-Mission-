@@ -17,6 +17,7 @@ import AdoptionPage from './pages/AdoptionPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import ProfilePage from './pages/ProfilePage';
+import FirstAidChatbotPage from './pages/FirstAidChatbotPage';
 import RoleProtectedRoute from './routes/RoleProtectedRoute';
 import { ROLES } from './constants';
 
@@ -32,6 +33,8 @@ export default function App() {
                 {/* Public Routes */}
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/map" element={<RescueMapPage />} />
+                <Route path="/first-aid" element={<FirstAidChatbotPage />} />
+                <Route path="/chatbot" element={<FirstAidChatbotPage />} />
                 <Route path="/adoption" element={<AdoptionPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />

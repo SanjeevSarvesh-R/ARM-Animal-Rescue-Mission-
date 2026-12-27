@@ -1,0 +1,21 @@
+question,expected_pages,returned_pages,sections,P@4,RR,hit@4,top1,dose_wording
+My dog has a deep cut on its leg and the bleeding will not stop,[8],"[8, 6, 4, 7]","['External Bleeding, Bloat, Sp', 'Restraint & Handling Methods', 'Restraint & Handling Methods', 'Birthing, Bites & Internal B']",0.25,1.0,True,True,True
+My cat is gagging and pawing at its mouth like something is stuck in its throat,[9],"[7, 22]","['Birthing, Bites & Internal B', 'Calming Techniques']",0.0,0.0,False,False,True
+My dog's belly is swollen and hard and he keeps retching but nothing comes up,[8],"[1, 15, 37]","['Title & Overview', 'Vomiting & GI Care', 'References & Literature']",0.0,0.0,False,False,False
+"My dog collapsed and is shaking and paddling its legs, I think it is a seizure",[14],"[4, 14, 21]","['Restraint & Handling Methods', 'Critical Medical Emergencies', 'Acupressure Points']",0.25,0.5,True,False,False
+My dog just ate a whole bar of chocolate,"[13, 17, 19]","[19, 17, 6]","['Holiday Hazards', 'Harmful Foods & Foreign Bodi', 'Birthing & Dystocia']",0.5,1.0,True,True,False
+How do I do CPR on a cat that has stopped breathing,"[9, 10]","[27, 9, 10, 26]","['References & Literature', 'Burns, Choking & CPR', 'CPR, Diarrhea & Eye Injuries', 'References & Literature']",0.5,0.5,True,False,False
+My dog was left in a hot car and is panting heavily and wobbly,"[11, 12]","[35, 34, 29]","['Disaster Evacuation', 'Disaster Evacuation', 'Pet Travel Safety']",0.0,0.0,False,False,False
+My cat touched a hot stove and the skin is blistered,[9],"[9, 35]","['Burns, Choking & CPR', 'Disaster Evacuation']",0.25,1.0,True,True,False
+My dog's leg is hanging at a strange angle after a car hit him,[11],"[4, 23, 34, 11]","['Restraint & Handling Methods', 'Bandaging Techniques', 'Disaster Evacuation', 'Fractures, Frostbite & Heats']",0.25,0.25,True,False,False
+How do I wrap a bandage on my dog's paw,"[23, 24]","[24, 23, 4, 25]","['Bandaging Techniques (Contin', 'Bandaging Techniques', 'Restraint & Handling Methods', 'First Aid Kit']",0.5,1.0,True,True,True
+My dog has been vomiting since last night,[15],"[15, 14, 13]","['Vomiting & GI Care', 'Critical Medical Emergencies', 'Poisons & Toxins']",0.25,1.0,True,True,True
+My cat has watery diarrhea,[10],[10],"['CPR, Diarrhea & Eye Injuries']",0.25,1.0,True,True,False
+My dog got stung by a bee and his face is swollen,"[12, 13]",[5],['Cat Restraint'],0.0,0.0,False,False,False
+How can I find my dog's pulse,[3],"[3, 14, 2]","['Vital Signs & Emergency Cont', 'Critical Medical Emergencies', 'Table of Contents']",0.25,1.0,True,True,True
+What is a normal body temperature for a dog,[3],"[11, 3, 6, 4]","['Fractures, Frostbite & Heats', 'Vital Signs & Emergency Cont', 'Birthing & Dystocia', 'Restraint & Handling Methods']",0.25,0.5,True,False,True
+What should I keep in a pet first aid kit,[25],"[31, 2, 30, 35]","['Disaster Preparedness', 'Table of Contents', 'Disaster Preparedness', 'Disaster Evacuation']",0.0,0.0,False,False,False
+Another dog bit my dog and left puncture wounds,"[6, 7]","[6, 7, 26]","['Restraint & Handling Methods', 'Birthing, Bites & Internal B', 'References & Literature']",0.5,1.0,True,True,True
+My male cat keeps straining in the litter box and cannot pee,"[14, 15]","[14, 36, 34, 31]","['Critical Medical Emergencies', 'Tornado Safety', 'Disaster Evacuation', 'Disaster Preparedness']",0.25,1.0,True,True,False
+How do I safely muzzle an injured dog that wants to bite,[4],"[4, 7]","['Restraint & Handling Methods', 'Birthing, Bites & Internal B']",0.25,1.0,True,True,True
+My dog has a tick stuck on its skin,[13],[13],['Poisons & Toxins'],0.25,1.0,True,True,True

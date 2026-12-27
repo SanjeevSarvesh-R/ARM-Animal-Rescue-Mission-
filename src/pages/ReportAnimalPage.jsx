@@ -18,6 +18,9 @@ import {
   ShieldCheck,
   CheckCircle2,
   Info,
+  Phone,
+  User,
+  Mail,
 } from 'lucide-react';
 
 export default function ReportAnimalPage() {
@@ -33,6 +36,19 @@ export default function ReportAnimalPage() {
   const [longitude, setLongitude] = useState(77.5946);
   const [accuracy, setAccuracy] = useState(10);
   const [address, setAddress] = useState('MG Road, Bangalore');
+
+  // Reporter Contact Information State
+  const [reporterName, setReporterName] = useState(currentUser?.name || '');
+  const [reporterPhone, setReporterPhone] = useState(currentUser?.phone || '');
+  const [reporterEmail, setReporterEmail] = useState(currentUser?.email || '');
+
+  useEffect(() => {
+    if (currentUser) {
+      if (!reporterName && currentUser.name) setReporterName(currentUser.name);
+      if (!reporterPhone && currentUser.phone) setReporterPhone(currentUser.phone);
+      if (!reporterEmail && currentUser.email) setReporterEmail(currentUser.email);
+    }
+  }, [currentUser]);
 
   // Photo State
   const [imageFile, setImageFile] = useState(null);
@@ -95,6 +111,11 @@ export default function ReportAnimalPage() {
       return;
     }
 
+    if (!reporterPhone.trim()) {
+      setErrorMessage('Please provide your contact phone number so rescue volunteers can reach you to locate the animal.');
+      return;
+    }
+
     // Duplicate Check
     if (!bypassDuplicate) {
       const duplicate = findPotentialDuplicate(
@@ -126,6 +147,9 @@ export default function ReportAnimalPage() {
         longitude,
         locationAccuracy: accuracy,
         address,
+        reporterName: reporterName.trim() || (currentUser?.name || 'Citizen Reporter'),
+        reporterPhone: reporterPhone.trim(),
+        reporterEmail: reporterEmail.trim(),
       };
 
       const created = await createRescueReport(reportPayload, imageFile, currentUser);
@@ -315,6 +339,72 @@ export default function ReportAnimalPage() {
             placeholder="Describe visible injuries, behavioral signs, or landmarks (e.g. under the bridge, behind supermarket)..."
             className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:ring-2 focus:ring-brand-500 focus:bg-white resize-none"
           />
+        </div>
+
+        {/* Reporter Contact Information Section */}
+        <div className="space-y-3 pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-between">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+              <Phone className="w-4 h-4 text-brand-600" />
+              <span>Reporter Contact Details</span>
+              <span className="text-rose-500">*</span>
+            </label>
+            <span className="text-[11px] text-slate-400">Essential for rescue coordination</span>
+          </div>
+
+          <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-3">
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Volunteers and veterinary rescue units will use this contact number to call you directly if they need directions, landmark guidance, or updates on the animal's exact location.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Reporter Name */}
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-slate-700 flex items-center gap-1">
+                  <User className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Your Name</span>
+                </label>
+                <input
+                  type="text"
+                  value={reporterName}
+                  onChange={(e) => setReporterName(e.target.value)}
+                  placeholder="e.g. Ananya Sharma"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:ring-2 focus:ring-brand-500"
+                />
+              </div>
+
+              {/* Reporter Phone */}
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-slate-700 flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-rose-500" />
+                  <span>Contact Phone Number <span className="text-rose-500">*</span></span>
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={reporterPhone}
+                  onChange={(e) => setReporterPhone(e.target.value)}
+                  placeholder="e.g. +91 98765 43210"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:ring-2 focus:ring-brand-500 font-medium"
+                />
+              </div>
+            </div>
+
+            {/* Reporter Email */}
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-slate-700 flex items-center gap-1">
+                <Mail className="w-3.5 h-3.5 text-slate-400" />
+                <span>Email Address <span className="text-slate-400 font-normal">(Optional, for status updates)</span></span>
+              </label>
+              <input
+                type="email"
+                value={reporterEmail}
+                onChange={(e) => setReporterEmail(e.target.value)}
+                placeholder="e.g. citizen@example.com"
+                className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-800 focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Submit Action Button */}

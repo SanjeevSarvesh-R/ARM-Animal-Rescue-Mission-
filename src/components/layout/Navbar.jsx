@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   Users,
   Activity,
+  Sparkles,
 } from 'lucide-react';
 import { timeAgo } from '../../utils/formatters';
 
@@ -39,6 +40,7 @@ export default function Navbar() {
     if (!isAuthenticated) {
       return [
         { name: 'Home', path: '/', icon: Compass },
+        { name: 'First-Aid AI', path: '/first-aid', icon: Sparkles },
         { name: 'Rescue Map', path: '/map', icon: Map },
         { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },
       ];
@@ -48,6 +50,7 @@ export default function Navbar() {
       case ROLES.VOLUNTEER:
         return [
           { name: 'Rescue Radar', path: '/volunteer/dashboard', icon: LayoutDashboard },
+          { name: 'First-Aid AI', path: '/first-aid', icon: Sparkles },
           { name: 'Rescue Map', path: '/map', icon: Map },
           { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },
         ];
@@ -55,12 +58,14 @@ export default function Navbar() {
       case ROLES.NGO:
         return [
           { name: 'Clinic Dashboard', path: '/ngo/dashboard', icon: LayoutDashboard },
+          { name: 'First-Aid AI', path: '/first-aid', icon: Sparkles },
           { name: 'Rescue Map', path: '/map', icon: Map },
           { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },
         ];
       case ROLES.ADMIN:
         return [
           { name: 'Admin Hub', path: '/admin/dashboard', icon: ShieldCheck },
+          { name: 'First-Aid AI', path: '/first-aid', icon: Sparkles },
           { name: 'Rescue Map', path: '/map', icon: Map },
           { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },
         ];
@@ -68,6 +73,7 @@ export default function Navbar() {
       default:
         return [
           { name: 'Home', path: '/', icon: Compass },
+          { name: 'First-Aid AI', path: '/first-aid', icon: Sparkles },
           { name: 'Rescue Map', path: '/map', icon: Map },
           { name: 'My Reports', path: '/my-reports', icon: FileText },
           { name: 'Adoption & Shelter', path: '/adoption', icon: Heart },

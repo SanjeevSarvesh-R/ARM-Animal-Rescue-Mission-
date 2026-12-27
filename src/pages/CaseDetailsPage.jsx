@@ -27,6 +27,8 @@ import {
   Share2,
   Trash2,
   Loader2,
+  Phone,
+  Mail,
 } from 'lucide-react';
 
 const caseMarkerIcon = L.divIcon({
@@ -234,23 +236,69 @@ export default function CaseDetailsPage() {
               </div>
 
               {/* Triage Data & Assigned Team */}
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-[11px] text-slate-400 font-semibold block">
-                    Citizen Reporter
-                  </span>
-                  <span className="text-xs font-bold text-slate-800">
-                    {report.reporterName || 'Anonymous Citizen'}
-                  </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">
+                      Citizen Reporter
+                    </span>
+                    <span className="text-[10px] bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full font-bold">
+                      Report Author
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <User className="w-4 h-4 text-brand-600" />
+                      <span>{report.reporterName || 'Citizen Reporter'}</span>
+                    </div>
+
+                    {report.reporterPhone ? (
+                      <div className="flex items-center gap-2 pt-1.5">
+                        <a
+                          href={`tel:${report.reporterPhone}`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          <span>Call {report.reporterPhone}</span>
+                        </a>
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-slate-400 italic block pt-1">
+                        No direct phone provided
+                      </span>
+                    )}
+
+                    {report.reporterEmail && (
+                      <div className="text-[11px] text-slate-500 flex items-center gap-1 pt-1">
+                        <Mail className="w-3 h-3 text-slate-400" />
+                        <a href={`mailto:${report.reporterEmail}`} className="hover:underline">
+                          {report.reporterEmail}
+                        </a>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-[11px] text-slate-400 font-semibold block">
-                    Assigned Rescuer
-                  </span>
-                  <span className="text-xs font-bold text-slate-800">
-                    {report.assignedVolunteerName || (report.assignedVolunteerId ? 'Assigned Volunteer' : 'Awaiting Dispatch')}
-                  </span>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">
+                      Assigned Rescuer
+                    </span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${report.assignedVolunteerId ? 'bg-blue-100 text-blue-800' : 'bg-slate-200 text-slate-600'}`}>
+                      {report.assignedVolunteerId ? 'Dispatched' : 'Pending'}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <HeartHandshake className="w-4 h-4 text-brand-600" />
+                      <span>{report.assignedVolunteerName || (report.assignedVolunteerId ? 'Assigned Volunteer' : 'Awaiting Dispatch')}</span>
+                    </div>
+                    <span className="text-xs text-slate-500 block">
+                      {report.assignedVolunteerId ? 'Active responder on mission' : 'Volunteers in area notified'}
+                    </span>
+                  </div>
                 </div>
               </div>
 

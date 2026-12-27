@@ -1,0 +1,595 @@
+================================================================================
+                    ARM - ANIMAL RESCUE MISSION
+                  Complete Project Description Document
+================================================================================
+
+Tagline: Report. Respond. Rescue.
+Project Type: Full-Stack Web Application with Geospatial Dispatch & AI RAG Chatbot
+Repository Root: arm-animal-rescue/
+
+--------------------------------------------------------------------------------
+1. PROJECT OVERVIEW
+--------------------------------------------------------------------------------
+ARM (Animal Rescue Mission) is a unified, real-time emergency animal rescue
+coordination platform paired with an AI-powered Dog & Cat First-Aid Assistant
+built using Retrieval-Augmented Generation (RAG).
+
+It connects four primary stakeholders on one platform:
+  - Citizens (who spot and report injured, trapped, abandoned, or distressed animals)
+  - Rescue Volunteers (who receive nearby alerts, navigate to scenes, and execute rescues)
+  - Veterinarians & Animal NGOs / Shelters (who provide clinical care, rehabilitation,
+    sanctuary placement, habitat release, and adoption listings)
+  - Administrators (who verify responders, govern cases, and monitor live analytics)
+
+The application operates seamlessly in both Cloud Mode (Firebase + Supabase)
+and an automatic Local Sandbox / Offline Resilience Mode (localStorage + Pub/Sub
+event bus), ensuring reliability even if cloud credentials are absent or the
+network drops.
+
+--------------------------------------------------------------------------------
+2. AIM AND OBJECTIVES
+--------------------------------------------------------------------------------
+AIM:
+To design and develop a centralized, real-time, location-aware web platform
+that minimizes emergency response time for distressed animals while equipping
+ordinary citizens with safe, verified, document-grounded first-aid guidance for
+dogs and cats before professional veterinary care arrives.
+
+OBJECTIVES:
+1. Fast Citizen Incident Reporting:
+   Enable citizens to report distressed animals within seconds using camera/file
+   photo capture, client-side image compression, live GPS locking, draggable
+   map pin adjustment, severity grading, and direct reporter contact details.
+
+2. Duplicate Report Prevention:
+   Automatically detect potential duplicate reports within a 1 km radius over
+   the last 48 hours for matching (or Unknown) animal species to prevent
+   redundant volunteer dispatches.
+
+3. Real-Time Geospatial Visualization & Proximity Dispatch:
+   Display active and resolved rescue incidents on an interactive community map
+   with color-coded severity pins and match verified volunteers to nearby cases
+   using the Haversine distance formula and customizable service radii.
+
+4. End-to-End Rescue Lifecycle Tracking:
+   Maintain a transparent, timestamped audit trail (12 rescue stages from
+   REPORTED through RESCUED, RECOVERY, FOSTER/ADOPTION/RELEASED/SHELTERED, to
+   CLOSED) with role-governed state transitions.
+
+5. Safe Verification & Access Control:
+   Enforce Role-Based Access Control (RBAC) across frontend routes and Firestore
+   security rules. Citizens are auto-verified, while Volunteers and Vets/NGOs
+   require Admin verification before dispatching to live emergencies.
+
+6. Veterinary Clinical Handover & Adoption Management:
+   Support patient intake from volunteers, treatment/medical note logging,
+   release-to-habitat records, permanent shelter admission, and public adoption
+   listings with application/inquiry collection.
+
+7. Grounded AI First-Aid Guidance (RAG):
+   Provide a text-based, multi-turn Dog & Cat First-Aid Chatbot grounded in a
+   37-page veterinary handbook PDF (39 indexed chunks). Enforce strict dog/cat
+   scope restrictions, deterministic emergency triage alerts, safe handling
+   warnings, human-medication toxicity warnings, and genuine page citations.
+
+8. Operational Governance & Analytics:
+   Give Administrators real-time dashboards and charts covering total/active
+   reports, response times, species breakdowns, severity distributions, status
+   funnels, 7-day trends, and volunteer/organization verification queues.
+
+9. Offline Resilience & Zero-Crash Fallback:
+   Ensure the web app continues functioning seamlessly via browser localStorage
+   if Firebase or Supabase is unconfigured/offline, and ensure the chatbot falls
+   back to grounded handbook synthesis if the Gemini API key is missing or fails.
+
+--------------------------------------------------------------------------------
+3. COMPLETE TECHNOLOGY STACK
+--------------------------------------------------------------------------------
+FRONTEND (SPA):
+  - React 18.3.1 & React DOM 18.3.1   : Component-based UI framework
+  - Vite 5.4.2                        : Fast dev server (port 3000) & bundler
+  - @vitejs/plugin-react 4.3.1        : React Fast Refresh & JSX transform
+  - React Router DOM 6.26.2           : Client-side routing & protected routes
+  - Tailwind CSS 3.4.10               : Utility-first responsive styling
+  - PostCSS 8.4.45 & Autoprefixer     : CSS processing & vendor prefixing
+  - clsx 2.1.1 & tailwind-merge 2.5.2 : Conditional class name utilities
+  - Lucide React 0.441.0              : UI iconography
+
+MAPPING, GEOLOCATION & GIS:
+  - Leaflet 1.9.4                     : Interactive slippy map engine
+  - React-Leaflet 4.2.1               : React bindings for Leaflet maps
+  - OpenStreetMap (OSM) Tiles         : Base street map imagery
+  - Browser Geolocation API           : High-accuracy device GPS coordinates
+  - OpenStreetMap Nominatim API       : Reverse geocoding (lat/lng -> address)
+  - Haversine Formula (custom JS)     : Great-circle distance calculations (km)
+
+DATA VISUALIZATION:
+  - Recharts 2.12.7                   : Responsive Bar, Pie, and Area charts
+
+MEDIA & IMAGE PROCESSING:
+  - HTML5 Canvas API (custom JS)      : Client-side image compression (<150 KB)
+  - Browser MediaDevices / Camera UI  : Live photo capture modal
+  - Supabase Storage (@supabase/supabase-js 2.112.4)
+                                      : Cloud object storage (`animal-images`
+                                        bucket) with public CDN URLs & base64
+                                        Data URL fallback on offline/error
+
+AUTHENTICATION, DATABASE & SECURITY:
+  - Firebase 10.13.1
+      * Firebase Authentication       : Email/password signup, login, reset
+      * Cloud Firestore               : Real-time NoSQL database (users, reports,
+                                        rescueCases, organizations, adoptions,
+                                        notifications)
+      * Firebase Analytics            : Optional browser-supported telemetry
+  - Firestore Security Rules          : Role-based read/write protection
+                                        (firestore.rules)
+  - Firebase Storage Rules            : File type & 10 MB size rules
+                                        (storage.rules)
+  - LocalStorage + Pub/Sub Event Bus  : Automatic offline sandbox/cache layer
+                                        (mockStorage.js & seedData.js)
+
+AI / RAG CHATBOT BACKEND MICROSERVICE:
+  - Python 3.10+                      : Backend runtime
+  - FastAPI                           : Async REST API framework (port 8000)
+  - Uvicorn                           : ASGI web server
+  - Pydantic                          : Request/response schema validation
+  - Google Generative AI SDK          : Hosted LLM integration (`gemini-1.5-flash`
+    (`google.generativeai`)             via GEMINI_API_KEY; grounded fallback if
+                                        key unavailable or call fails)
+  - Custom TF-IDF Vector Index        : Rule-based suffix stemming, stopword
+                                        removal, L2-normalized term weights,
+                                        cosine similarity retrieval, species
+                                        relevance weighting (1.15x / 0.85x)
+  - PyMuPDF (`fitz`, optional)        : PDF text extraction per page (with
+                                        companion JSON & raw BT/ET stream
+                                        fallbacks)
+  - Knowledge Base                    : 37-page PDF ("Basic Pet First Aid and
+                                        Disaster Preparedness Handbook",
+                                        Wholistic_Paws_Pet_First_Aid_Handbook.pdf)
+                                        indexed into 39 overlapping chunks
+                                        (chunks.json & vector_index.json)
+
+Note: chatbot-backend/requirements.txt is currently empty in the workspace;
+actual runtime imports in chatbot-backend/app/ are fastapi, uvicorn, pydantic,
+google.generativeai, and optionally fitz (PyMuPDF) for PDF extraction.
+
+--------------------------------------------------------------------------------
+4. APPLICATION ROUTES & ROLE-BASED ACCESS CONTROL
+--------------------------------------------------------------------------------
+Public Routes:
+  /                      -> LandingPage (hero, mission overview, First-Aid AI CTA)
+  /map                   -> RescueMapPage (live community incident map)
+  /first-aid             -> FirstAidChatbotPage (Dog & Cat First-Aid RAG UI)
+  /chatbot               -> FirstAidChatbotPage (alias route)
+  /adoption              -> AdoptionPage (public gallery & inquiry forms)
+  /cases/:id             -> CaseDetailsPage (full report, map, timeline, contact)
+  /login                 -> LoginPage (email/password + demo account autofill)
+  /register              -> RegisterPage (role tabs: Citizen, Volunteer, Vet/NGO)
+  *                      -> Fallback to LandingPage
+
+Authenticated Routes (Protected by RoleProtectedRoute):
+  /report                -> ReportAnimalPage (any logged-in user)
+  /my-reports            -> MyReportsPage (citizen's submitted reports)
+  /profile               -> ProfilePage (user profile & settings)
+
+Role-Restricted Routes (Admins always bypass role restrictions):
+  /volunteer/dashboard   -> VolunteerDashboardPage (VOLUNTEER, ADMIN)
+  /ngo/dashboard         -> NgoDashboardPage (VET, NGO, ADMIN)
+  /admin/dashboard       -> AdminDashboardPage (ADMIN only)
+
+Role Verification Policy:
+  - CITIZEN   : Auto-verified upon registration (verified: true).
+  - VOLUNTEER : Created with verified: false; CANNOT claim live missions until
+                an Administrator approves their profile.
+  - VET / NGO : Created with verified: false; reviewed & verified by Admin.
+  - ADMIN     : Cannot be selected during public registration (server rules and
+                client logic force downgrade to CITIZEN).
+
+Pre-Configured Test Accounts (password: password123):
+  - admin@arm.rescue     (ADMIN)
+  - volunteer@arm.rescue (VOLUNTEER)
+  - citizen@arm.rescue   (CITIZEN)
+  - vet@arm.rescue       (VET)
+
+--------------------------------------------------------------------------------
+5. RESCUE CASE LIFECYCLE (12-STAGE STATE MACHINE)
+--------------------------------------------------------------------------------
+Defined in src/constants/index.js & src/services/rescue/rescueWorkflowService.js:
+
+  1.  REPORTED             -> Initial citizen distress report submitted
+  2.  ASSIGNED             -> Nearby volunteers notified
+  3.  VOLUNTEER_ACCEPTED   -> Verified volunteer claimed mission
+  4.  EN_ROUTE             -> Volunteer traveling to location
+  5.  RESCUED              -> Animal secured safely by rescuer
+  6.  VET_OR_NGO_HANDOVER  -> Transferred to clinic or partner shelter
+  7.  RECOVERY             -> Under medical treatment / observation
+  8.  FOSTER               -> Placed with temporary foster caregiver
+  9.  ADOPTION             -> Listed for permanent adoption
+  10. RELEASED             -> Treated and released to safe habitat/territory
+  11. SHELTERED            -> Admitted to permanent shelter/sanctuary
+  12. CLOSED               -> Case concluded
+
+Severity Levels:
+  - CRITICAL (Red pulsing pin)  : Life-threatening / severe trauma
+  - HIGH (Orange pin)           : Significant injury, swift rescue needed
+  - MEDIUM (Amber pin)          : Attention needed within 4-6 hours
+  - LOW (Blue pin)              : Stable, no immediate life danger
+
+Supported Report Animal Types:
+  Dog, Cat, Bird, Cow, Other, Unknown
+
+Supported Distress Conditions:
+  Injured, Trapped, Abandoned, Sick-looking, Road Accident,
+  Aggressive/Distressed, Other
+
+(Note: While ARM rescue reporting supports all species above, the AI First-Aid
+Chatbot is strictly limited to Dogs and Cats to match its veterinary PDF.)
+
+--------------------------------------------------------------------------------
+6. EVERY FUNCTION & MODULE OF THE PROJECT
+--------------------------------------------------------------------------------
+
+A. FRONTEND PAGES (src/pages/)
+------------------------------
+1. LandingPage.jsx
+   - Hero overview, mission stats/highlights, navigation CTAs for reporting,
+     live map, and First-Aid AI chatbot.
+
+2. AuthPages.jsx (LoginPage & RegisterPage)
+   - Login form with Firebase Auth / mock login and one-click autofill cards
+     for the 4 demo accounts.
+   - Registration form with role selector (Citizen, Volunteer, Vet/NGO),
+     volunteer-specific fields (animal handling experience, service radius),
+     and org-specific fields (Veterinary Clinic, Animal Shelter, NGO).
+
+3. ReportAnimalPage.jsx
+   - Full incident reporting workflow:
+     * Animal type, condition, severity selection, and description.
+     * Photo upload or live CameraCaptureModal.
+     * LocationPicker (GPS auto-lock + interactive draggable map pin).
+     * Reporter Contact Details card (Name, Phone Number, optional Email).
+     * Automatic duplicate report check (DuplicateAlertModal) before saving.
+
+4. RescueMapPage.jsx & LeafletRescueMap.jsx
+   - Full-screen interactive Leaflet map displaying all reports with GPS coords.
+   - Custom rotated teardrop markers colored by severity (pulsing red for
+     CRITICAL, green for rescued/recovered).
+   - User live location dot with accuracy/radar circle overlay.
+   - Multi-filter controls: Animal Type, Severity, and Status (All/Active/Rescued).
+   - Popups showing severity/status badges, photo/time, and link to case details.
+   - Smooth flyTo recentering on user GPS or selected case.
+
+5. MyReportsPage.jsx
+   - Lists reports submitted by the currently logged-in citizen with live status
+     tracking and links to case details.
+
+6. CaseDetailsPage.jsx
+   - Displays full case metadata, photo, location map preview, RescueTimeline
+     audit log, Reporter Contact Card (with one-tap tel: call button), and
+     context-appropriate actions.
+
+7. VolunteerDashboardPage.jsx
+   - Volunteer Dispatch Center with:
+     * Verification status banner (warns if pending admin review).
+     * Live GPS auto-detection and manual GPS refresh with accuracy readout.
+     * Availability toggle (Available / Offline) persisted to profile.
+     * Adjustable service radius slider/selector (km) & "Show All Cases" toggle.
+     * Nearby open unassigned cases sorted by Haversine distance.
+     * One-tap "Call Reporter" (tel:) buttons on active & nearby cases.
+     * Concurrency-safe mission claiming and status advancement buttons
+       (VOLUNTEER_ACCEPTED -> EN_ROUTE -> RESCUED -> handover).
+
+8. NgoDashboardPage.jsx
+   - Veterinary Clinic & NGO dashboard featuring:
+     * Handover queue (RESCUED / VET_OR_NGO_HANDOVER cases) with patient intake.
+     * In-recovery / foster management list.
+     * Clinical/medical treatment note logger (persisted to report timeline).
+     * Modal workflows for:
+       - Publishing an animal to Adoption (creates listing via adoptionService).
+       - Recording Release to Habitat (location, clearance notes, date).
+       - Recording Permanent Shelter/Sanctuary Admission.
+
+9. AdoptionPage.jsx
+   - Public gallery of animals available for adoption with breed, age, sex,
+     health status, location, and shelter info.
+   - Application/inquiry submission form (name, email, phone, housing type,
+     other pets, message) that notifies the listing organization.
+
+10. AdminDashboardPage.jsx
+    - Administrator Command Hub with 4 tabs:
+      * Analytics     : KPI cards + Recharts Bar, Pie, and Area charts.
+      * Verifications : Pending Volunteers & Vet/NGOs with Approve/Reject controls.
+      * Reports       : All rescue cases overview with status/severity badges.
+      * Users         : Full user directory and verification state.
+
+11. ProfilePage.jsx
+    - View/update authenticated user profile data and role/verification status.
+
+12. FirstAidChatbotPage.jsx
+    - Dedicated Dog & Cat First-Aid RAG chat interface:
+      * Conversation window with auto-scroll to latest message.
+      * Welcome message explaining dog & cat scope and veterinary disclaimer.
+      * Text input supporting Enter to send and Shift+Enter for new line.
+      * Loading indicator while awaiting backend reply & clear error banner
+        if backend is unavailable.
+      * Start New Conversation button (calls /reset-session).
+      * Emergency warning highlighting for urgent responses.
+      * Genuine Source Citations block displaying document title and page number.
+
+B. FRONTEND CONTEXTS, GUARDS & SHARED COMPONENTS
+------------------------------------------------
+- AuthContext.jsx         : Manages currentUser, role, loading, isVerified,
+                            login, register, logout, resetPassword, updateProfile
+                            with Firebase onAuthStateChanged & mock Pub/Sub sync.
+- NotificationContext.jsx : Subscribes to per-user notifications, tracks
+                            unreadCount, exposes markAsRead & markAllAsRead.
+- RoleProtectedRoute.jsx  : Redirects unauthenticated users to /login, allows
+                            ADMIN everywhere, enforces allowedRoles check.
+- Navbar.jsx & Footer.jsx : Responsive navigation (incl. First-Aid AI link &
+                            notifications drawer) and footer.
+- CameraCaptureModal.jsx  : Live browser camera capture modal for field photos.
+- LocationPicker.jsx      : Interactive draggable Leaflet pin + GPS button.
+- DuplicateAlertModal.jsx : Warns user when a similar active report exists nearby.
+- RescueTimeline.jsx      : Visual vertical timeline of report status transitions.
+- SeverityBadge.jsx       : Color-coded severity pills.
+- StatusBadge.jsx         : Color-coded rescue stage pills.
+- SafetyBanner.jsx        : Displays SAFETY_DISCLAIMER warning against approaching
+                            dangerous/injured animals.
+
+C. FRONTEND SERVICES (src/services/)
+------------------------------------
+1. firebase/firebase.js
+   - Initializes Firebase App, Auth, Firestore, and Analytics when env vars are
+     configured; sets `isFirebaseConfigured` flag for automatic fallback.
+
+2. firebase/authService.js
+   - registerUser(...)     : Creates user (prevents ADMIN self-registration;
+                             auto-verifies CITIZEN, sets VOLUNTEER/VET/NGO to
+                             verified: false).
+   - loginUser(...)        : Signs in with local profile cache + background
+                             Firestore refresh; auto-provisions test accounts in
+                             Firebase if missing; falls back to mock store.
+   - logoutUser()          : Clears cached profile and signs out.
+   - resetPassword(email)  : Sends Firebase password reset email.
+   - getUserProfile(id)    : Cache-first Firestore lookup with 1.5s timeout.
+   - updateUserProfile(...) : Optimistic cache update + Firestore merge write.
+
+3. firebase/reportService.js
+   - uploadReportImage(reportId, fileOrBlob)   : Delegates to supabaseStorage.
+   - createRescueReport(data, file, user)      : Saves report including
+                                                 reporterName, reporterPhone,
+                                                 reporterEmail, coords, timeline
+                                                 to local cache immediately then
+                                                 syncs to Firestore (1.5s race).
+   - getRescueReport(reportId)                 : Cache-first single fetch.
+   - subscribeToReports(callback)              : Live Firestore onSnapshot merged
+                                                 with local cache + Pub/Sub.
+   - updateReportStatus(id, updates, actor)    : Instant local update + Firestore
+                                                 merge with timeline appending.
+   - deleteRescueReport(reportId)              : Removes locally & from Firestore.
+
+4. supabase/supabaseStorage.js
+   - uploadAnimalImage(fileOrBlob, reportId)   : Validates MIME (JPG/PNG/WEBP)
+                                                 and max size (10 MB), compresses
+                                                 via canvas, uploads to Supabase
+                                                 `animal-images` bucket, returns
+                                                 public CDN URL; falls back to
+                                                 base64 Data URL if paused/offline.
+
+5. location/geoService.js
+   - getCurrentDeviceLocation()                : Wraps Navigator Geolocation API
+                                                 (high accuracy, 10s timeout) and
+                                                 returns lat, lng, accuracy, address.
+   - reverseGeocode(lat, lng)                  : Queries OpenStreetMap Nominatim
+                                                 and returns concise 3-part address.
+
+6. rescue/duplicateService.js
+   - findPotentialDuplicate(candidate, reports): Flags non-CLOSED reports of the
+                                                 same/Unknown species within 1 km
+                                                 and 48 hours; assigns HIGH
+                                                 (<0.2 km) or MEDIUM confidence.
+
+7. rescue/rescueWorkflowService.js
+   - ALLOWED_TRANSITIONS                       : State transition matrix for all
+                                                 12 statuses.
+   - isValidTransition(current, target)        : Validates state step legality.
+   - claimRescueCase(report, volunteerUser)    : Verifies VOLUNTEER role, admin
+                                                 verification flag, and prevents
+                                                 double-claiming by another user.
+   - advanceRescueStatus(id, cur, next, actor) : Enforces valid transition and
+                                                 appends actor/note to timeline.
+
+8. volunteers/matchingService.js
+   - matchVolunteersForReport(report, vols)    : Filters verified & available
+                                                 volunteers within their service
+                                                 radius and sorts closest first.
+
+9. adoption/adoptionService.js
+   - getAdoptionListings()                     : Fetches all listings (newest first).
+   - subscribeToAdoptions(callback)            : Real-time listener / Pub/Sub.
+   - createAdoptionListing(data, user)         : Publishes animal listing.
+   - submitAdoptionInterest(id, citizenData)   : Appends inquiry & notifies NGO.
+
+10. notifications/notificationService.js
+    - subscribeToUserNotifications(uid, cb)    : Real-time per-user listener.
+    - markNotificationAsRead(notifId)          : Marks notification read.
+
+11. admin/analyticsService.js
+    - calculateAdminMetrics(reports, users)    : Computes totalReports,
+                                                 activeCases, rescuedAnimals,
+                                                 closedCases, pendingReports,
+                                                 verifiedVolunteers,
+                                                 pendingVolunteers,
+                                                 verifiedOrganizations,
+                                                 avgResponseTimeMinutes,
+                                                 animalTypeChartData,
+                                                 severityChartData,
+                                                 statusChartData, and
+                                                 timelineChartData (7-day trend).
+
+12. mock/mockStorage.js & mock/seedData.js
+    - Manages persistent localStorage keys: `arm_users_v1`, `arm_reports_v1`,
+      `arm_adoptions_v1`, `arm_notifications_v1`, `arm_current_user_id_v1`.
+    - Provides full CRUD + reactive Pub/Sub (`subscribeToMockUpdates`).
+    - Auto-generates notifications on report creation (alerts reporter and all
+      verified volunteers) and on status changes.
+
+D. FRONTEND UTILITIES (src/utils/)
+----------------------------------
+- distance.js        : calculateDistance(lat1, lon1, lat2, lon2) [Haversine, R=6371 km]
+                       and formatDistance(km) ("At your location", "850 m away",
+                       "3.4 km away").
+- imageCompressor.js : compressImage(file, maxDim=1200, quality=0.78) using
+                       HTML5 Canvas JPEG re-encoding (skips files <150 KB).
+- formatters.js      : timeAgo(ts), formatDateTime(ts), truncateText(text, max=100).
+
+E. CHATBOT BACKEND MICROSERVICE (chatbot-backend/)
+--------------------------------------------------
+1. app/main.py (FastAPI Application)
+   - Configures CORS from ALLOWED_ORIGINS env var.
+   - HTTP Rate Limit Middleware: sliding window limit of 60 requests/min per IP
+     (returns HTTP 429 Too Many Requests when exceeded).
+   - GET  /health        : Returns service status, knowledge_base_loaded,
+                           indexed_chunks count, llm_provider, supported_species.
+   - POST /chat          : Full pipeline:
+                           (1) Validate non-empty message (HTTP 400 if empty).
+                           (2) Create/resume session ID.
+                           (3) Run check_species_restriction (dogs & cats only).
+                           (4) Run assess_emergency_level (triage keywords).
+                           (5) Augment short follow-up queries (<8 words) with
+                               previous user turn for retrieval context.
+                           (6) Retrieve top-k chunks & deduplicated citations.
+                           (7) Generate grounded response via Gemini or fallback.
+                           (8) Append emergency disclaimer if urgent.
+                           (9) Store conversation turn in session history.
+   - POST /reset-session : Clears history for a given session_id.
+   - GET  /docs          : Built-in Swagger interactive API documentation.
+
+2. app/emergency_rules.py
+   - UNSUPPORTED_SPECIES list: Regex guard covering birds, poultry, cows/cattle,
+     horses, rabbits, rodents, reptiles, fish, livestock, wildlife (excludes food
+     contexts like "chicken bones" or "rat poison" to avoid false refusals).
+   - EMERGENCY_KEYWORDS list: Detects 11 critical emergency categories:
+     SEVERE_BLEEDING, CHOKING_BREATHING, COLLAPSE_CPR, BLOAT (GDV), POISONING,
+     TRAUMA_ACCIDENT, SEIZURES, HEATSTROKE, URINARY_BLOCKAGE, PARALYSIS,
+     EYE_INJURY.
+   - check_species_restriction(msg)    : Returns polite refusal if only
+                                         unsupported species are referenced.
+   - assess_emergency_level(msg)       : Returns (is_emergency, emergency_type).
+   - get_emergency_disclaimer(type)    : Returns urgent veterinary hospital warning.
+
+3. app/rag_engine.py (RAGEngine class)
+   - Loads chunks.json and vector_index.json (triggers ingestion if missing).
+   - _stem_token(word)                 : Suffix stemming (e.g., poisoning -> poison).
+   - _tokenize(text)                   : Stopword filtering + stemming.
+   - _query_to_vector(query)           : TF-IDF weighting + L2 normalization.
+   - retrieve(query, top_k, threshold) : Cosine similarity search with species
+                                         weighting (1.15x boost matching species,
+                                         0.85x penalty mismatch), threshold filter
+                                         (default 0.07), and citation dedup by
+                                         (document_title, page).
+   - format_context_for_prompt(chunks) : Markdown-formatted context builder.
+
+4. app/llm_service.py
+   - SYSTEM_PROMPT                     : Enforces dog/cat scope, grounding,
+                                         human-medication toxicity warning
+                                         (Tylenol/Ibuprofen/Aleve), safe restraint,
+                                         no diagnosis/dosages, clear steps, and
+                                         emergency vet referral.
+   - generate_chat_response(...)       : Calls Gemini API (`gemini-1.5-flash`)
+                                         with recent 4 history messages + context;
+                                         gracefully falls back on missing key or
+                                         API error.
+   - generate_grounded_fallback(...)   : Synthesizes bulleted first-aid steps
+                                         directly from highest-scoring chunk plus
+                                         safety notes when offline.
+
+5. app/session_manager.py (SessionManager class)
+   - In-memory multi-turn session storage (no DB required) with 1-hour TTL,
+     automatic expiry cleanup, and rolling cap (MAX_SESSION_HISTORY_TURNS = 6).
+
+6. app/config.py & app/schemas.py
+   - Loads HOST, PORT, ALLOWED_ORIGINS, GEMINI_API_KEY, LLM_PROVIDER, LLM_MODEL,
+     knowledge base paths, TOP_K_CHUNKS (4), SIMILARITY_THRESHOLD (0.07), and
+     MAX_SESSION_HISTORY_TURNS (6).
+   - Pydantic schemas: ChatRequest, SourceCitation, ChatResponse.
+
+7. scripts/
+   - ingest_pdfs.py           : Extracts PDF text (PyMuPDF -> companion JSON ->
+                                raw stream), detects species (DOG/CAT/BOTH) &
+                                topic section, splits into ~320-word chunks with
+                                40-word overlap, builds TF-IDF vector_index.json
+                                and chunks.json.
+   - setup_knowledge_base.py  : Initial knowledge base loader.
+   - generate_pdf_file.py     : Utility to generate searchable handbook PDF.
+
+8. tests/
+   - test_chatbot.py          : Automated tests for species guard, emergency
+                                triage, retrieval/citations, grounding, sessions.
+   - eval_retrieval.py        : Offline retrieval evaluation harness.
+
+--------------------------------------------------------------------------------
+7. RETRIEVAL EVALUATION METRICS (from chatbot-backend/tests/eval_summary.txt)
+--------------------------------------------------------------------------------
+  - Evaluation Set              : 20 dog/cat questions, k = 4
+  - Precision@4 (mean)          : 0.237
+  - MRR (Mean Reciprocal Rank)  : 0.637
+  - Hit@4 (correct page in top4): 15/20 (75%)
+  - Top-1 Page Accuracy         : 11/20 (55%)
+  - Queries Below Threshold     : 0/20
+  - Out-of-Scope Guard Recall   : 12/12 (100% refused)
+  - Dog/Cat False Refusal Rate  : 0/6 (0% wrongly refused)
+
+--------------------------------------------------------------------------------
+8. SECURITY RULES SUMMARY
+--------------------------------------------------------------------------------
+Cloud Firestore (firestore.rules):
+  - users         : Authenticated read; self-create blocked from ADMIN role;
+                    self-update cannot escalate role; Admin has full access.
+  - reports       : Public read (for community map); authenticated create by
+                    reporterId; updates allowed for Admin, reporter (while
+                    REPORTED), assigned volunteer, or Vet/NGO; delete by Admin.
+  - rescueCases   : Authenticated read/create; updates by Admin, assigned
+                    volunteer, or assigned Vet/NGO.
+  - organizations : Public read; owner/Admin write.
+  - adoptions     : Public read; Vet/NGO/Admin create & delete; authenticated
+                    users may update to submit adoption inquiries.
+  - notifications : Private per-user read/update/delete; authenticated create.
+
+Firebase Storage (storage.rules):
+  - reports/      : Public read; authenticated image uploads < 10 MB only.
+  - adoptions/    : Public read; authenticated write.
+  - users/        : Public read; owner-only write.
+
+--------------------------------------------------------------------------------
+9. HOW TO RUN LOCALLY (WINDOWS POWERSHELL)
+--------------------------------------------------------------------------------
+Frontend (Terminal 1 - project root):
+  npm install
+  npm run dev
+  -> http://localhost:3000
+
+Backend (Terminal 2 - chatbot-backend/):
+  Set-Location "chatbot-backend"
+  python scripts/ingest_pdfs.py        # optional if index already built
+  python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+  -> http://127.0.0.1:8000/health
+  -> http://127.0.0.1:8000/docs
+
+Production Build:
+  npm run build
+
+--------------------------------------------------------------------------------
+10. SAFETY & VETERINARY DISCLAIMER
+--------------------------------------------------------------------------------
+ARM is an emergency coordination platform. Users should never approach or
+handle aggressive, frightened, unconscious, or potentially dangerous animals
+without proper training. The ARM First-Aid AI Chatbot provides preliminary,
+document-grounded guidance strictly for dogs and cats and does NOT replace
+licensed veterinary diagnosis, medication prescribing, or emergency dispatch.
+In all critical emergencies, transport the animal to a 24/7 veterinary clinic
+immediately.
+
+================================================================================
+                         End of Project Description
+================================================================================

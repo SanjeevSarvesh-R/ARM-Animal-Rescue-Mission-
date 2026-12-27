@@ -91,11 +91,19 @@ export default function LandingPage() {
                 </Link>
 
                 <Link
+                  to="/first-aid"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-2 border-indigo-200 font-bold text-sm shadow-sm transition-all"
+                >
+                  <Sparkles className="w-4 h-4 text-indigo-600" />
+                  <span>FIRST-AID AI</span>
+                </Link>
+
+                <Link
                   to="/register?role=volunteer"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-200 font-bold text-sm shadow-sm transition-all"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-200 font-bold text-sm shadow-sm transition-all"
                 >
                   <Users className="w-4 h-4 text-brand-600" />
-                  <span>BECOME A VOLUNTEER</span>
+                  <span>BECOME VOLUNTEER</span>
                 </Link>
               </div>
 

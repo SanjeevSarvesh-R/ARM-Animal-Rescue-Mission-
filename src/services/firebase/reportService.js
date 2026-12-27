@@ -43,7 +43,9 @@ export async function createRescueReport(reportData, imageFileOrBlob, user) {
   const newReport = {
     id: reportId,
     reporterId: user ? user.id : 'anonymous_citizen',
-    reporterName: user ? user.name : 'Citizen Reporter',
+    reporterName: reportData.reporterName || (user ? user.name : 'Citizen Reporter'),
+    reporterPhone: reportData.reporterPhone || (user ? user.phone : '') || '',
+    reporterEmail: reportData.reporterEmail || (user ? user.email : '') || '',
     animalType: reportData.animalType || 'Unknown',
     condition: reportData.condition || 'Distressed',
     severity: reportData.severity || 'MEDIUM',

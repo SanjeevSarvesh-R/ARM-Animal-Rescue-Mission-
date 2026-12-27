@@ -1,0 +1,9 @@
+Questions: 20   k = 4
+Precision@4 (mean): 0.237
+MRR: 0.637
+Hit@4 (a correct page in the top 4): 15/20 = 0.75
+Top-1 page accuracy (best result is a correct page): 11/20 = 0.55
+Questions with no result above threshold: 0
+Guard recall (out-of-scope refused): 12/12 = 1.00
+Dog/cat questions wrongly refused: 0/6
+Questions whose retrieved text contains dose or medicine wording: 9/20
